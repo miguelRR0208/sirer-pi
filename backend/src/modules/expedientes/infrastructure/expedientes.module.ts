@@ -59,5 +59,9 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
     EditarDatosTecnicosUseCase,
     EditarAvalComunitarioUseCase,
   ],
+  exports: [
+    { provide: 'ExpedienteRepositoryPort', useClass: ExpedienteOrmAdapter },
+    ExpedienteDomainService,
+  ],
 })
 export class ExpedientesModule {}
