@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { expedientesApi } from '../../api/expedientes';
+import Badge from '../../components/common/Badge';
+import Pagination from '../../components/common/Pagination';
+import type { Expediente } from '../../types';
+
+export default function ListaExpedientes() {
+  const navigate = useNavigate();
+  const [expedientes, setExpedientes] = useState<Expediente[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pagina, setPagina] = useState(1);
+  const [busqueda, setBusqueda] = useState('');
+  const [cargando, setCargando] = useState(false);
+  const POR_PAGINA = 20;
+
+  const cargar = (pag: number, q: string) => {
+    setCargando(true);
+    expedientesApi.listar(pag, POR_PAGINA, q || undefined)
+      .then((res) => { setExpedientes(res.data); setTotal(res.total); })
+      .catch(() => null)
+      .finally(() => setCargando(false));
+  };
+
+  useEffect(() => { cargar(1, busqueda); }, []);
+
+  const handleBuscar = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPagina(1);
+    cargar(1, busqueda);
+  };
+
+  const handlePagina = (p: number) => {
+    setPagina(p);
+    cargar(p, busqueda);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, flex: 1 }}>Expedientes</h1>
+        <button className="btn btn-primary" onClick={() => navigate('/expedientes/nuevo')}>
+          <span className="material-icons" style={{ fontSize: 16 }}>add</span>
+          Nuevo Registro
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 12 }}>
+        <form onSubmit={handleBuscar} style={{ display: 'flex', gap: 8, flex: 1 }}>
+          <div style={{ position: 'relative', flex: 1 }}>
+            <span className="material-icons" style={{
+              position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
+              fontSize: 16, color: 'var(--color-text-muted)',
+            }}>search</span>
+            <input
+              className="input"
+              style={{ paddingLeft: 34 }}
+              placeholder="Buscar por nombre, comunidad o folio..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+            />
+          </div>
+          <button type="submit" className="btn btn-secondary">
+            <span className="material-icons" style={{ fontSize: 16 }}>filter_list</span>
+            Filtros
+          </button>
+        </form>
+      </div>
+
+      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Nombre del Lugar</th>
+              <th>Comunidad</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {cargando && (
+              <tr>
+                <td colSpan={5} style={{ textAlign: 'center', padding: 32 }}>
+                  <span className="spinner" style={{ margin: '0 auto' }} />
+                </td>
+              </tr>
+            )}
+            {!cargando && expedientes.map((exp) => (
+              <tr key={exp.id}>
+                <td style={{ fontWeight: 500 }}>{exp.nombreLugar}</td>
+                <td style={{ color: 'var(--color-text-secondary)' }}>{exp.comunidad}</td>
+                <td style={{ color: 'var(--color-text-secondary)' }}>{exp.tipoEspacioSagrado.replace('_', ' ')}</td>
+                <td><Badge estado={exp.estado} /></td>
+                <td>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      className="btn-icon"
+                      title="Ver detalle"
+                      onClick={() => navigate(`/expedientes/${exp.id}`)}
+                    >
+                      <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>visibility</span>
+                    </button>
+                    <button
+                      className="btn-icon"
+                      title="Editar"
+                      onClick={() => navigate(`/expedientes/${exp.id}/editar`)}
+                    >
+                      <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>edit</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!cargando && expedientes.length === 0 && (
+              <tr>
+                <td colSpan={5} style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: 32 }}>
+                  No se encontraron expedientes.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Pagination pagina={pagina} total={total} porPagina={POR_PAGINA} onCambiar={handlePagina} />
+    </div>
+  );
+}

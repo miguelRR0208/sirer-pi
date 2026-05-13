@@ -1,0 +1,85 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './hooks/useAuth';
+import AppLayout from './components/layout/AppLayout';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import ListaExpedientes from './pages/expedientes/ListaExpedientes';
+import DetalleExpediente from './pages/expedientes/DetalleExpediente';
+import NuevoRegistro from './pages/expedientes/NuevoRegistro';
+import PortalPublico from './pages/portal/PortalPublico';
+import DetallePublico from './pages/portal/DetallePublico';
+import CatalogoPublico from './pages/portal/CatalogoPublico';
+import GestionUsuarios from './pages/admin/GestionUsuarios';
+import EditarUsuario from './pages/admin/EditarUsuario';
+import ClasificarVisibilidad from './pages/admin/ClasificarVisibilidad';
+
+function RutaProtegida({ children }: { children: React.ReactNode }) {
+  const { usuario, cargando } = useAuth();
+  if (cargando) {
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span className="spinner" style={{ width: 32, height: 32 }} />
+      </div>
+    );
+  }
+  if (!usuario) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function SoloAdmin({ children }: { children: React.ReactNode }) {
+  const { usuario } = useAuth();
+  if (usuario?.rol !== 'Administrador') return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+
+      <Route path="/portal" element={<PortalPublico />} />
+      <Route path="/portal/registro/:id" element={<DetallePublico />} />
+      <Route path="/portal/catalogo" element={<CatalogoPublico />} />
+
+      <Route
+        path="/"
+        element={
+          <RutaProtegida>
+            <AppLayout />
+          </RutaProtegida>
+        }
+      >
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="expedientes" element={<ListaExpedientes />} />
+        <Route path="expedientes/nuevo" element={<NuevoRegistro />} />
+        <Route path="expedientes/:id" element={<DetalleExpediente />} />
+        <Route path="expedientes/:id/editar" element={<NuevoRegistro />} />
+        <Route path="expedientes/:id/visibilidad" element={
+          <SoloAdmin><ClasificarVisibilidad /></SoloAdmin>
+        } />
+        <Route path="usuarios" element={
+          <SoloAdmin><GestionUsuarios /></SoloAdmin>
+        } />
+        <Route path="usuarios/nuevo" element={
+          <SoloAdmin><EditarUsuario /></SoloAdmin>
+        } />
+        <Route path="usuarios/:id/editar" element={
+          <SoloAdmin><EditarUsuario /></SoloAdmin>
+        } />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

@@ -1,0 +1,94 @@
+import { useEffect, useState, FormEvent } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { usuariosApi } from '../../api/usuarios';
+import type { Usuario, Rol } from '../../types';
+
+export default function EditarUsuario() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const esNuevo = !id || id === 'nuevo';
+
+  const [form, setForm] = useState({ nombreCompleto: '', correo: '', rol: 'Investigador' as Rol, contrasena: '' });
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!esNuevo && id) {
+      usuariosApi.obtener(id).then((u: Usuario) => {
+        setForm({ nombreCompleto: u.nombreCompleto, correo: u.correo, rol: u.rol, contrasena: '' });
+      }).catch(() => navigate('/usuarios'));
+    }
+  }, [id]);
+
+  const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setGuardando(true);
+    try {
+      if (esNuevo) {
+        await usuariosApi.crear(form);
+      } else {
+        await usuariosApi.editar(id!, { nombreCompleto: form.nombreCompleto, rol: form.rol });
+      }
+      navigate('/usuarios');
+    } catch {
+      setError('Error al guardar. Verifica los datos e intenta de nuevo.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, maxWidth: 600 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button className="btn-icon" onClick={() => navigate('/usuarios')}>
+          <span className="material-icons" style={{ fontSize: 18, color: 'var(--color-text-secondary)' }}>arrow_back</span>
+        </button>
+        <h1 style={{ fontSize: 20, fontWeight: 700 }}>{esNuevo ? 'Crear Usuario' : 'Editar Usuario'}</h1>
+      </div>
+
+      {error && (
+        <div className="alert alert-error">
+          <span className="material-icons" style={{ fontSize: 16 }}>error_outline</span>
+          {error}
+        </div>
+      )}
+
+      <div className="card">
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="field">
+            <label>Nombre completo<span className="required">*</span></label>
+            <input className="input" placeholder="Nombre completo" value={form.nombreCompleto} onChange={(e) => set('nombreCompleto', e.target.value)} required />
+          </div>
+          <div className="field">
+            <label>Correo electrónico<span className="required">*</span></label>
+            <input className="input" type="email" placeholder="correo@inah.gob.mx" value={form.correo} onChange={(e) => set('correo', e.target.value)} required disabled={!esNuevo} />
+          </div>
+          <div className="field">
+            <label>Rol<span className="required">*</span></label>
+            <select className="select" value={form.rol} onChange={(e) => set('rol', e.target.value)}>
+              <option value="Investigador">Investigador</option>
+              <option value="Administrador">Administrador</option>
+              <option value="Consultor">Consultor</option>
+            </select>
+          </div>
+          {esNuevo && (
+            <div className="field">
+              <label>Contraseña temporal<span className="required">*</span></label>
+              <input className="input" type="password" placeholder="Contraseña temporal" value={form.contrasena} onChange={(e) => set('contrasena', e.target.value)} required={esNuevo} minLength={8} />
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', paddingTop: 8 }}>
+            <button type="button" className="btn btn-secondary" onClick={() => navigate('/usuarios')}>Cancelar</button>
+            <button type="submit" className="btn btn-primary" disabled={guardando}>
+              {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
+              {esNuevo ? 'Crear usuario' : 'Guardar cambios'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
