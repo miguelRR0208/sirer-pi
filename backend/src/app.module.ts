@@ -11,6 +11,7 @@ import { ConservacionRiesgosModule } from './modules/conservacion_riesgos/infras
 import { DatosTecnicosModule } from './modules/datos_tecnicos/infrastructure/datos-tecnicos.module';
 import { AvalComunitarioModule } from './modules/aval_comunitario/infrastructure/aval-comunitario.module';
 import { FichaOriginalModule } from './modules/ficha_original/infrastructure/ficha-original.module';
+import { MultimediaModule } from './modules/multimedia/infrastructure/multimedia.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { FichaOriginalModule } from './modules/ficha_original/infrastructure/fic
     DatosTecnicosModule,
     AvalComunitarioModule,
     FichaOriginalModule,
+    MultimediaModule,
   ],
 })
 export class AppModule {}

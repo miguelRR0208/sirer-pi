@@ -26,4 +26,12 @@ export interface ExpedienteRepositoryPort {
   findByIdConPermiso(id: string, usuarioId: string, rol: string): Promise<Expediente | null>;
   updateSeccion(id: string, seccion: SeccionExpediente, datos: any): Promise<Expediente>;
   darDeBaja(id: string, usuarioId: string): Promise<void>;
+  guardarHistoriaOral(
+    expedienteId: string,
+    historia: string | undefined,
+    informantes: any[],
+    rituales: any[],
+  ): Promise<void>;
+  actualizarIndicadorFicha(expedienteId: string, cargada: boolean): Promise<void>;
+  verificarCompletitud(expedienteId: string): Promise<boolean>;
 }

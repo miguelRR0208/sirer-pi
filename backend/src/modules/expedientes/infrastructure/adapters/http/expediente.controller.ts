@@ -1,5 +1,5 @@
 import {
-  Controller, Post, Get, Patch, Delete,
+  Controller, Post, Get, Patch, Delete, Put,
   Body, Param, Query, UseGuards, Request,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
@@ -10,9 +10,19 @@ import { EditarDatosGeneralesUseCase } from '../../../application/use-cases/edit
 import { EditarExpedienteUseCase } from '../../../application/use-cases/editar-expediente.use-case';
 import { EliminarExpedienteUseCase } from '../../../application/use-cases/eliminar-expediente.use-case';
 import { BuscarExpedientesUseCase } from '../../../application/use-cases/buscar-expedientes.use-case';
+import { EditarHistoriaOralUseCase } from '../../../application/use-cases/editar-historia-oral.use-case';
+import { EditarElementosFisicosUseCase } from '../../../application/use-cases/editar-elementos-fisicos.use-case';
+import { EditarConservacionRiesgosUseCase } from '../../../application/use-cases/editar-conservacion-riesgos.use-case';
+import { EditarDatosTecnicosUseCase } from '../../../application/use-cases/editar-datos-tecnicos.use-case';
+import { EditarAvalComunitarioUseCase } from '../../../application/use-cases/editar-aval-comunitario.use-case';
 import { CrearExpedienteDto } from '../../../application/dto/crear-expediente.dto';
 import { EditarDatosGeneralesDto } from '../../../application/dto/editar-datos-generales.dto';
 import { BusquedaExpedienteQueryDto } from '../../../application/dto/busqueda-expediente.dto';
+import { EditarHistoriaOralDto } from '../../../application/dto/editar-historia-oral.dto';
+import { EditarElementosFisicosDto } from '../../../application/dto/editar-elementos-fisicos.dto';
+import { EditarConservacionDto } from '../../../application/dto/editar-conservacion.dto';
+import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-tecnicos.dto';
+import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
 
 @Controller('expedientes')
@@ -24,6 +34,11 @@ export class ExpedienteController {
     private readonly editarExpedienteUseCase: EditarExpedienteUseCase,
     private readonly eliminarExpedienteUseCase: EliminarExpedienteUseCase,
     private readonly buscarExpedientesUseCase: BuscarExpedientesUseCase,
+    private readonly editarHistoriaOralUseCase: EditarHistoriaOralUseCase,
+    private readonly editarElementosFisicosUseCase: EditarElementosFisicosUseCase,
+    private readonly editarConservacionRiesgosUseCase: EditarConservacionRiesgosUseCase,
+    private readonly editarDatosTecnicosUseCase: EditarDatosTecnicosUseCase,
+    private readonly editarAvalComunitarioUseCase: EditarAvalComunitarioUseCase,
   ) {}
 
   @Post()
@@ -71,5 +86,55 @@ export class ExpedienteController {
   @Roles('Administrador', 'Investigador')
   eliminarExpediente(@Param('id') id: string, @Request() req: any) {
     return this.eliminarExpedienteUseCase.execute(id, req.user.sub, req.user.rol);
+  }
+
+  @Patch(':id/historia-oral')
+  @Roles('Investigador', 'AutoridadIndigena')
+  editarHistoriaOral(
+    @Param('id') id: string,
+    @Body() dto: EditarHistoriaOralDto,
+    @Request() req: any,
+  ) {
+    return this.editarHistoriaOralUseCase.execute(id, { ...dto, expedienteId: id });
+  }
+
+  @Put(':id/elementos-fisicos')
+  @Roles('Investigador', 'AutoridadIndigena')
+  editarElementosFisicos(
+    @Param('id') id: string,
+    @Body() dto: EditarElementosFisicosDto,
+    @Request() req: any,
+  ) {
+    return this.editarElementosFisicosUseCase.execute(id, { ...dto, expedienteId: id });
+  }
+
+  @Patch(':id/conservacion')
+  @Roles('Investigador', 'AutoridadIndigena')
+  editarConservacion(
+    @Param('id') id: string,
+    @Body() dto: EditarConservacionDto,
+    @Request() req: any,
+  ) {
+    return this.editarConservacionRiesgosUseCase.execute(id, { ...dto, expedienteId: id });
+  }
+
+  @Patch(':id/datos-tecnicos')
+  @Roles('Investigador', 'AutoridadIndigena')
+  editarDatosTecnicos(
+    @Param('id') id: string,
+    @Body() dto: EditarDatosTecnicosDto,
+    @Request() req: any,
+  ) {
+    return this.editarDatosTecnicosUseCase.execute(id, { ...dto, expedienteId: id });
+  }
+
+  @Put(':id/aval-comunitario')
+  @Roles('Investigador', 'AutoridadIndigena')
+  editarAvalComunitario(
+    @Param('id') id: string,
+    @Body() dto: EditarAvalComunitarioDto,
+    @Request() req: any,
+  ) {
+    return this.editarAvalComunitarioUseCase.execute(id, { ...dto, expedienteId: id });
   }
 }

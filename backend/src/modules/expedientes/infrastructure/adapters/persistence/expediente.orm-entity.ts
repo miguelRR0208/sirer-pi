@@ -57,6 +57,9 @@ export class ExpedienteOrmEntity {
   @Column({ name: 'fecha_baja', type: 'timestamptz', nullable: true })
   fechaBaja: Date | null;
 
+  @Column({ name: 'ficha_fisica_cargada', default: false })
+  fichaFisicaCargada: boolean;
+
   @CreateDateColumn({ name: 'fecha_creacion', type: 'timestamptz' })
   fechaCreacion: Date;
 

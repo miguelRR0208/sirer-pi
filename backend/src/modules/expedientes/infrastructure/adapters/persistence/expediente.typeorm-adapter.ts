@@ -113,6 +113,25 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     });
   }
 
+  async guardarHistoriaOral(
+    expedienteId: string,
+    historia: string | undefined,
+    informantes: any[],
+    rituales: any[],
+  ): Promise<void> {
+    // historia oral se delega a HistoriaOralAdapter; aquí solo marcamos fecha de modificación
+    await this.repo.update({ id: expedienteId }, {});
+  }
+
+  async actualizarIndicadorFicha(expedienteId: string, cargada: boolean): Promise<void> {
+    await this.repo.update({ id: expedienteId }, { fichaFisicaCargada: cargada });
+  }
+
+  async verificarCompletitud(expedienteId: string): Promise<boolean> {
+    const found = await this.repo.findOne({ where: { id: expedienteId } });
+    return found?.fichaFisicaCargada ?? false;
+  }
+
   private toEntity(orm: ExpedienteOrmEntity): Expediente {
     const exp = new Expediente();
     exp.id = orm.id;
@@ -131,6 +150,7 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     exp.investigadorId = orm.investigadorId;
     exp.bajaPor = orm.bajaPor;
     exp.fechaBaja = orm.fechaBaja;
+    exp.fichaFisicaCargada = orm.fichaFisicaCargada ?? false;
     exp.fechaCreacion = orm.fechaCreacion;
     exp.fechaUltimaModificacion = orm.fechaUltimaModificacion;
     return exp;

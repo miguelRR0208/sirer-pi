@@ -45,6 +45,7 @@ export class ExpedienteDomainService {
     exp.investigadorId = input.investigadorId;
     exp.bajaPor = null;
     exp.fechaBaja = null;
+    exp.fichaFisicaCargada = false;
     exp.fechaCreacion = new Date();
     exp.fechaUltimaModificacion = new Date();
     return exp;
@@ -81,5 +82,46 @@ export class ExpedienteDomainService {
     if (rol === 'Administrador') return;
     if (rol === 'Investigador' && exp.estado === 'Borrador' && exp.investigadorId === usuarioId) return;
     throw new AccesoDenegadoException();
+  }
+
+  validarHistoriaOral(historia?: string, informantes?: Array<{ nombre: string }>): void {
+    if (historia && historia.trim().length > 0) {
+      if (!informantes || informantes.length === 0 || !informantes[0].nombre?.trim()) {
+        throw new CamposObligatoriosException(['informantes[0].nombre']);
+      }
+    }
+  }
+
+  validarElementos(elementos: Array<{ tipo: string; forma: string }>): void {
+    const tiposValidos = ['Natural', 'Natural transformado'];
+    for (const el of elementos) {
+      if (!tiposValidos.includes(el.tipo)) {
+        throw new CamposObligatoriosException(['tipo']);
+      }
+    }
+  }
+
+  validarFotos(fotos: Array<{ mimeType: string }>): void {
+    if (fotos.length > 20) {
+      throw new HttpException({ mensaje: 'Máximo 20 fotografías permitidas' }, HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+    const formatosValidos = ['image/jpeg', 'image/png', 'image/heic'];
+    for (const f of fotos) {
+      if (!formatosValidos.includes(f.mimeType)) {
+        throw new HttpException({ mensaje: `Formato no soportado: ${f.mimeType}` }, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+      }
+    }
+  }
+
+  validarDatosTecnicos(input: { fechaLevantamiento: Date; horaInicio: string; horaFin: string; integrantesEquipo: string[] }): void {
+    if (!input.fechaLevantamiento) throw new CamposObligatoriosException(['fechaLevantamiento']);
+    if (!input.horaInicio) throw new CamposObligatoriosException(['horaInicio']);
+    if (!input.horaFin) throw new CamposObligatoriosException(['horaFin']);
+  }
+
+  validarRolAval(rol: string): void {
+    if (rol !== 'Investigador' && rol !== 'AutoridadIndigena') {
+      throw new AccesoDenegadoException();
+    }
   }
 }

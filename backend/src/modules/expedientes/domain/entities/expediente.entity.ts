@@ -39,6 +39,7 @@ export class Expediente {
   investigadorId: string;
   bajaPor: string | null;
   fechaBaja: Date | null;
+  fichaFisicaCargada: boolean;
   fechaCreacion: Date;
   fechaUltimaModificacion: Date;
 }
