@@ -136,7 +136,7 @@ export class ExpedienteController {
     @Body() dto: EditarAvalComunitarioDto,
     @Request() req: any,
   ) {
-    return this.editarAvalComunitarioUseCase.execute(id, { ...dto, expedienteId: id });
+    return this.editarAvalComunitarioUseCase.execute(id, { ...dto, expedienteId: id, usuarioRol: req.user.rol });
   }
 
   @Post(':id/publicar')

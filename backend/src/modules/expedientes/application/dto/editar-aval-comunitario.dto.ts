@@ -14,6 +14,7 @@ export class EditarAvalComunitarioDto {
 
 export interface EditarAvalComunitarioInput extends EditarAvalComunitarioDto {
   expedienteId: string;
+  usuarioRol: string;
 }
 
 export interface EditarAvalComunitarioOutput {

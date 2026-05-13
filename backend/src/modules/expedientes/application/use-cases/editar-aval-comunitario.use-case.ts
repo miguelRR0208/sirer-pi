@@ -14,6 +14,8 @@ export class EditarAvalComunitarioUseCase {
   ) {}
 
   async execute(expedienteId: string, input: EditarAvalComunitarioInput): Promise<EditarAvalComunitarioOutput> {
+    this.domainService.validarRolAval(input.usuarioRol);
+
     const aval = new AvalComunitario();
     aval.id = uuidv4();
     aval.expedienteId = expedienteId;
