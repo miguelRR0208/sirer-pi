@@ -71,12 +71,12 @@ export default function Login() {
               <label>Usuario<span className="required">*</span></label>
               <input
                 className="input"
-                type="email"
+                type="text"
                 placeholder="Ingresa tu usuario"
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
                 required
-                autoComplete="email"
+                autoComplete="username"
               />
             </div>
             <div className="field">
