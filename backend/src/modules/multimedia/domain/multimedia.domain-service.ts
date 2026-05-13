@@ -9,19 +9,19 @@ const MIMES_FICHA = ['application/pdf', 'image/jpeg', 'image/png'];
 export class MultimediaDomainService {
   validarArchivo(mime: string, size: number): void {
     if (!MIMES_VALIDOS.includes(mime)) {
-      throw new FormatoArchivoInvalidoException();
+      throw new FormatoArchivoInvalidoException(MIMES_VALIDOS);
     }
     if (size > MAX_SIZE_BYTES) {
-      throw new ArchivoDemasiadoGrandeException();
+      throw new ArchivoDemasiadoGrandeException('500 MB');
     }
   }
 
   validarFichaPDF(mime: string, size: number): void {
     if (!MIMES_FICHA.includes(mime)) {
-      throw new FormatoArchivoInvalidoException();
+      throw new FormatoArchivoInvalidoException(MIMES_FICHA);
     }
     if (size > MAX_SIZE_BYTES) {
-      throw new ArchivoDemasiadoGrandeException();
+      throw new ArchivoDemasiadoGrandeException('500 MB');
     }
   }
 }

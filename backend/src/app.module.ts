@@ -12,6 +12,7 @@ import { DatosTecnicosModule } from './modules/datos_tecnicos/infrastructure/dat
 import { AvalComunitarioModule } from './modules/aval_comunitario/infrastructure/aval-comunitario.module';
 import { FichaOriginalModule } from './modules/ficha_original/infrastructure/ficha-original.module';
 import { MultimediaModule } from './modules/multimedia/infrastructure/multimedia.module';
+import { CatalogoModule } from './modules/catalogo/infrastructure/catalogo.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { MultimediaModule } from './modules/multimedia/infrastructure/multimedia
     AvalComunitarioModule,
     FichaOriginalModule,
     MultimediaModule,
+    CatalogoModule,
   ],
 })
 export class AppModule {}

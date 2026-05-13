@@ -7,6 +7,25 @@ import type { Expediente } from '../../types';
 
 const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Multimedia', 'Técnicos / Aval'];
 
+function BannerProximaIteracion({ cu, descripcion }: { cu: string; descripcion: string }) {
+  return (
+    <div style={{
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12,
+      padding: '40px 24px', textAlign: 'center',
+    }}>
+      <span className="material-icons" style={{ fontSize: 40, color: 'var(--color-primary-light, #D7A7BA)' }}>schedule</span>
+      <div style={{ fontWeight: 600, fontSize: 15 }}>{descripcion}</div>
+      <div style={{
+        fontSize: 12, color: 'var(--color-text-muted)',
+        background: '#FEF3C7', border: '1px solid #FCD34D',
+        borderRadius: 6, padding: '8px 16px',
+      }}>
+        <strong>{cu}</strong> — Funcionalidad programada para la siguiente iteración
+      </div>
+    </div>
+  );
+}
+
 export default function DetalleExpediente() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -92,11 +111,35 @@ export default function DetalleExpediente() {
             )}
           </div>
         )}
-        {tabActiva !== 0 && (
+        {tabActiva === 5 && (
+          <BannerProximaIteracion cu="CU-18" descripcion="Carga de archivos multimedia (fotos, audio, video)" />
+        )}
+        {tabActiva !== 0 && tabActiva !== 5 && (
           <div style={{ color: 'var(--color-text-muted)', textAlign: 'center', padding: 32, fontSize: 13 }}>
             Sección en construcción.
           </div>
         )}
+      </div>
+
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+        <button
+          className="btn btn-secondary"
+          disabled
+          title="Disponible en la siguiente iteración (CU-21)"
+          style={{ opacity: 0.5, cursor: 'not-allowed' }}
+        >
+          <span className="material-icons" style={{ fontSize: 14 }}>publish</span>
+          Publicar en Portal
+        </button>
+        <button
+          className="btn btn-secondary"
+          disabled
+          title="Disponible en la siguiente iteración (CU-22)"
+          style={{ opacity: 0.5, cursor: 'not-allowed' }}
+        >
+          <span className="material-icons" style={{ fontSize: 14 }}>unpublished</span>
+          Despublicar
+        </button>
       </div>
 
       {confirmarEliminar && (

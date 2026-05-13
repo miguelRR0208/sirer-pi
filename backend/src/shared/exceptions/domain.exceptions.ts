@@ -83,3 +83,12 @@ export class DatabaseException extends HttpException {
     super({ mensaje: 'Error de conexión con la base de datos' }, HttpStatus.SERVICE_UNAVAILABLE);
   }
 }
+
+export class FuncionalidadNoDisponibleException extends HttpException {
+  constructor(cu: string) {
+    super(
+      { mensaje: `${cu} no está disponible en esta iteración. Se implementará en el siguiente sprint.` },
+      HttpStatus.NOT_IMPLEMENTED,
+    );
+  }
+}

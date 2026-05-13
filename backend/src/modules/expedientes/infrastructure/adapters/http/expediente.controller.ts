@@ -24,6 +24,7 @@ import { EditarConservacionDto } from '../../../application/dto/editar-conservac
 import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-tecnicos.dto';
 import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
+import { FuncionalidadNoDisponibleException } from '../../../../../shared/exceptions/domain.exceptions';
 
 @Controller('expedientes')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -136,5 +137,17 @@ export class ExpedienteController {
     @Request() req: any,
   ) {
     return this.editarAvalComunitarioUseCase.execute(id, { ...dto, expedienteId: id });
+  }
+
+  @Post(':id/publicar')
+  @Roles('Administrador')
+  publicarExpediente(@Param('id') _id: string) {
+    throw new FuncionalidadNoDisponibleException('CU-21');
+  }
+
+  @Post(':id/despublicar')
+  @Roles('Administrador')
+  despublicarExpediente(@Param('id') _id: string) {
+    throw new FuncionalidadNoDisponibleException('CU-22');
   }
 }
