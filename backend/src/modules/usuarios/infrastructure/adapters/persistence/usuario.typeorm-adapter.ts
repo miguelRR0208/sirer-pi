@@ -24,7 +24,7 @@ export class UsuarioOrmAdapter implements UsuarioRepositoryPort {
 
   async save(usuario: Usuario): Promise<Usuario> {
     const orm = this.repo.create({ ...usuario } as any);
-    const saved = await this.repo.save(orm);
+    const saved = await this.repo.save(orm) as unknown as UsuarioOrmEntity;
     return this.toEntity(saved);
   }
 

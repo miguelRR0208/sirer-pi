@@ -14,7 +14,7 @@ export class MultimediaOrmAdapter implements MultimediaRepositoryPort {
 
   async save(expedienteId: string, archivo: Partial<ArchivoMultimedia>): Promise<ArchivoMultimedia> {
     const orm = this.repo.create({ ...archivo, expedienteId } as any);
-    const saved = await this.repo.save(orm);
+    const saved = await this.repo.save(orm) as unknown as ArchivoMultimediaOrmEntity;
     return this.toEntity(saved);
   }
 
@@ -34,7 +34,7 @@ export class MultimediaOrmAdapter implements MultimediaRepositoryPort {
       ...archivo,
       expedienteId,
     } as any);
-    const saved = await this.repo.save(orm);
+    const saved = await this.repo.save(orm) as unknown as ArchivoMultimediaOrmEntity;
     return this.toEntity(saved);
   }
 

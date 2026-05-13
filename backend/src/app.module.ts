@@ -13,6 +13,8 @@ import { AvalComunitarioModule } from './modules/aval_comunitario/infrastructure
 import { FichaOriginalModule } from './modules/ficha_original/infrastructure/ficha-original.module';
 import { MultimediaModule } from './modules/multimedia/infrastructure/multimedia.module';
 import { CatalogoModule } from './modules/catalogo/infrastructure/catalogo.module';
+import { AdminSeedService } from './shared/seed/admin.seed';
+import { UsuarioOrmEntity } from './modules/usuarios/infrastructure/adapters/persistence/usuario.orm-entity';
 
 @Module({
   imports: [
@@ -32,6 +34,7 @@ import { CatalogoModule } from './modules/catalogo/infrastructure/catalogo.modul
         autoLoadEntities: true,
       }),
     }),
+    TypeOrmModule.forFeature([UsuarioOrmEntity]),
     AuthModule,
     UsuariosModule,
     ExpedientesModule,
@@ -45,5 +48,6 @@ import { CatalogoModule } from './modules/catalogo/infrastructure/catalogo.modul
     MultimediaModule,
     CatalogoModule,
   ],
+  providers: [AdminSeedService],
 })
 export class AppModule {}

@@ -18,7 +18,7 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
 
   async save(expediente: Expediente): Promise<Expediente> {
     const orm = this.repo.create(expediente as any);
-    const guardado = await this.repo.save(orm);
+    const guardado = await this.repo.save(orm) as unknown as ExpedienteOrmEntity;
     return this.toEntity(guardado);
   }
 
