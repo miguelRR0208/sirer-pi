@@ -1,0 +1,21 @@
+{
+  "admin": {
+    "username": "admin",
+    "password": "Admin2025!",
+    "rol": "Administrador"
+  },
+  "investigador": {
+    "username": "inv_test01",
+    "email": "inv.test01@inah.gob.mx",
+    "password": "InvTest2025!",
+    "nombreCompleto": "Investigador de Prueba",
+    "rol": "Investigador"
+  },
+  "autoridad": {
+    "username": "aut_test01",
+    "email": "aut.test01@inah.gob.mx",
+    "password": "AutTest2025!",
+    "nombreCompleto": "Autoridad de Prueba",
+    "rol": "AutoridadIndigena"
+  }
+}
