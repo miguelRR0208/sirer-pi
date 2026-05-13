@@ -43,7 +43,7 @@ export class ExpedienteController {
   ) {}
 
   @Post()
-  @Roles('Investigador', 'Administrador')
+  @Roles('Investigador')
   crearExpediente(@Body() dto: CrearExpedienteDto, @Request() req: any) {
     return this.crearExpedienteUseCase.execute({
       ...dto,
@@ -52,19 +52,19 @@ export class ExpedienteController {
   }
 
   @Get()
-  @Roles('Investigador', 'Administrador', 'AutoridadIndigena', 'Ciudadano')
+  @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   buscarExpedientes(@Query() query: BusquedaExpedienteQueryDto, @Request() req: any) {
     return this.buscarExpedientesUseCase.execute(query, req.user.sub, req.user.rol);
   }
 
   @Get(':id')
-  @Roles('Investigador', 'Administrador', 'AutoridadIndigena', 'Ciudadano')
+  @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   getExpediente(@Param('id') id: string, @Request() req: any) {
     return this.buscarExpedientesUseCase.getById(id, req.user.sub, req.user.rol);
   }
 
   @Patch(':id/datos-generales')
-  @Roles('Investigador', 'Administrador')
+  @Roles('Investigador', 'AutoridadIndigena')
   editarDatosGenerales(
     @Param('id') id: string,
     @Body() dto: EditarDatosGeneralesDto,
@@ -74,7 +74,7 @@ export class ExpedienteController {
   }
 
   @Patch(':id')
-  @Roles('Investigador', 'Administrador')
+  @Roles('Investigador')
   editarExpediente(
     @Param('id') id: string,
     @Body() body: { seccion: SeccionExpediente; datos: any },
@@ -140,13 +140,13 @@ export class ExpedienteController {
   }
 
   @Post(':id/publicar')
-  @Roles('Administrador')
+  @Roles('Investigador')
   publicarExpediente(@Param('id') _id: string) {
     throw new FuncionalidadNoDisponibleException('CU-21');
   }
 
   @Post(':id/despublicar')
-  @Roles('Administrador')
+  @Roles('Investigador')
   despublicarExpediente(@Param('id') _id: string) {
     throw new FuncionalidadNoDisponibleException('CU-22');
   }
