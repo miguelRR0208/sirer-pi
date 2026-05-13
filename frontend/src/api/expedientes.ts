@@ -2,9 +2,9 @@ import client from './client';
 import type { Expediente, PaginatedResponse } from '../types';
 
 export const expedientesApi = {
-  listar: (pagina = 1, porPagina = 20, busqueda?: string) =>
+  listar: (pagina = 1, limite = 20, busqueda?: string) =>
     client.get<PaginatedResponse<Expediente>>('/expedientes', {
-      params: { pagina, porPagina, busqueda },
+      params: { pagina, limite, busqueda },
     }).then((r) => r.data),
 
   obtener: (id: string) =>
@@ -14,7 +14,7 @@ export const expedientesApi = {
     client.post<Expediente>('/expedientes', datos).then((r) => r.data),
 
   editarSeccion: (id: string, seccion: string, datos: object) =>
-    client.patch<Expediente>(`/expedientes/${id}`, { seccion, ...datos }).then((r) => r.data),
+    client.patch<Expediente>(`/expedientes/${id}`, { seccion, datos }).then((r) => r.data),
 
   eliminar: (id: string) =>
     client.delete(`/expedientes/${id}`).then((r) => r.data),

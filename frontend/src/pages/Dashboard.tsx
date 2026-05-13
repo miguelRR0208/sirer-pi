@@ -18,11 +18,11 @@ export default function Dashboard() {
 
   useEffect(() => {
     expedientesApi.listar(1, 5).then((res) => {
-      setRecientes(res.data);
+      setRecientes(res.resultados);
       setStats({
         total: res.total,
-        borradores: res.data.filter((e) => e.estado === 'Borrador').length,
-        completos: res.data.filter((e) => e.estado === 'Completo').length,
+        borradores: res.resultados.filter((e) => e.estado === 'Borrador').length,
+        completos: res.resultados.filter((e) => e.estado === 'Completo').length,
         publicados: 0,
       });
     }).catch(() => null);
@@ -66,7 +66,7 @@ export default function Dashboard() {
               >
                 <td style={{ fontWeight: 500 }}>{exp.nombreLugar}</td>
                 <td style={{ color: 'var(--color-text-secondary)' }}>{exp.comunidad}</td>
-                <td style={{ color: 'var(--color-text-secondary)' }}>{exp.tipoEspacioSagrado.replace('_', ' ')}</td>
+                <td style={{ color: 'var(--color-text-secondary)' }}>{(exp.tipoEspacio ?? '').replace(/_/g, ' ')}</td>
                 <td><Badge estado={exp.estado} /></td>
               </tr>
             ))}

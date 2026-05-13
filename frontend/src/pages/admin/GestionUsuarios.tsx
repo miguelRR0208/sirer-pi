@@ -6,7 +6,7 @@ import type { Usuario } from '../../types';
 const ROL_BADGE: Record<string, { bg: string; color: string }> = {
   Investigador: { bg: '#DBEAFE', color: '#1D4ED8' },
   Administrador: { bg: '#EDE9FE', color: '#7C3AED' },
-  Consultor: { bg: '#F3F4F6', color: '#6B7280' },
+  AutoridadIndigena: { bg: '#F3F4F6', color: '#6B7280' },
 };
 
 export default function GestionUsuarios() {
@@ -18,12 +18,12 @@ export default function GestionUsuarios() {
 
   useEffect(() => {
     setCargando(true);
-    usuariosApi.listar().then((r) => { setUsuarios(r.data); setTotal(r.total); }).catch(() => null).finally(() => setCargando(false));
+    usuariosApi.listar().then((r) => { setUsuarios(r.resultados); setTotal(r.total); }).catch(() => null).finally(() => setCargando(false));
   }, []);
 
   const filtrados = usuarios.filter((u) =>
     u.nombreCompleto.toLowerCase().includes(busqueda.toLowerCase()) ||
-    u.correo.toLowerCase().includes(busqueda.toLowerCase())
+    u.email.toLowerCase().includes(busqueda.toLowerCase())
   );
 
   return (
@@ -51,7 +51,7 @@ export default function GestionUsuarios() {
           <option>Todos los roles</option>
           <option>Investigador</option>
           <option>Administrador</option>
-          <option>Consultor</option>
+          <option>AutoridadIndigena</option>
         </select>
       </div>
 
@@ -71,11 +71,11 @@ export default function GestionUsuarios() {
               <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24 }}><span className="spinner" style={{ margin: '0 auto' }} /></td></tr>
             )}
             {!cargando && filtrados.map((u) => {
-              const rolStyle = ROL_BADGE[u.rol] ?? ROL_BADGE.Consultor;
+              const rolStyle = ROL_BADGE[u.rol] ?? ROL_BADGE.AutoridadIndigena;
               return (
                 <tr key={u.id}>
                   <td style={{ fontWeight: 500 }}>{u.nombreCompleto}</td>
-                  <td style={{ color: 'var(--color-text-secondary)' }}>{u.correo}</td>
+                  <td style={{ color: 'var(--color-text-secondary)' }}>{u.email}</td>
                   <td>
                     <span className="badge" style={{ background: rolStyle.bg, color: rolStyle.color }}>{u.rol}</span>
                   </td>

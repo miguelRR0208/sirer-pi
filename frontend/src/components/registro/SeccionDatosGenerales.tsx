@@ -12,7 +12,7 @@ export default function SeccionDatosGenerales({ onGuardar }: Props) {
     nombreOriginario: '',
     comunidad: '',
     municipio: '',
-    tipoEspacioSagrado: '',
+    tipoEspacio: '',
     nombreLugarLocal: '',
     fechaLevantamiento: '',
     descripcion: '',
@@ -54,7 +54,7 @@ export default function SeccionDatosGenerales({ onGuardar }: Props) {
         </div>
         <div className="field">
           <label>Tipo de Espacio Sagrado<span className="required">*</span></label>
-          <select className="select" value={form.tipoEspacioSagrado} onChange={(e) => set('tipoEspacioSagrado', e.target.value)} required>
+          <select className="select" value={form.tipoEspacio} onChange={(e) => set('tipoEspacio', e.target.value)} required>
             <option value="">Seleccionar Tipo</option>
             {TIPOS.map((t) => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
           </select>

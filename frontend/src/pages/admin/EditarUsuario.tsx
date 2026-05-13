@@ -8,14 +8,14 @@ export default function EditarUsuario() {
   const navigate = useNavigate();
   const esNuevo = !id || id === 'nuevo';
 
-  const [form, setForm] = useState({ nombreCompleto: '', correo: '', rol: 'Investigador' as Rol, contrasena: '' });
+  const [form, setForm] = useState({ username: '', nombreCompleto: '', email: '', rol: 'Investigador' as Rol, password: '' });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!esNuevo && id) {
       usuariosApi.obtener(id).then((u: Usuario) => {
-        setForm({ nombreCompleto: u.nombreCompleto, correo: u.correo, rol: u.rol, contrasena: '' });
+        setForm({ username: u.username, nombreCompleto: u.nombreCompleto, email: u.email, rol: u.rol, password: '' });
       }).catch(() => navigate('/usuarios'));
     }
   }, [id]);
@@ -28,7 +28,7 @@ export default function EditarUsuario() {
     setGuardando(true);
     try {
       if (esNuevo) {
-        await usuariosApi.crear(form);
+        await usuariosApi.crear({ username: form.username, email: form.email, password: form.password, nombreCompleto: form.nombreCompleto, rol: form.rol });
       } else {
         await usuariosApi.editar(id!, { nombreCompleto: form.nombreCompleto, rol: form.rol });
       }
@@ -58,26 +58,32 @@ export default function EditarUsuario() {
 
       <div className="card">
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {esNuevo && (
+            <div className="field">
+              <label>Nombre de usuario<span className="required">*</span></label>
+              <input className="input" placeholder="usuario.apellido" value={form.username} onChange={(e) => set('username', e.target.value)} required />
+            </div>
+          )}
           <div className="field">
             <label>Nombre completo<span className="required">*</span></label>
             <input className="input" placeholder="Nombre completo" value={form.nombreCompleto} onChange={(e) => set('nombreCompleto', e.target.value)} required />
           </div>
           <div className="field">
             <label>Correo electrónico<span className="required">*</span></label>
-            <input className="input" type="email" placeholder="correo@inah.gob.mx" value={form.correo} onChange={(e) => set('correo', e.target.value)} required disabled={!esNuevo} />
+            <input className="input" type="email" placeholder="correo@inah.gob.mx" value={form.email} onChange={(e) => set('email', e.target.value)} required disabled={!esNuevo} />
           </div>
           <div className="field">
             <label>Rol<span className="required">*</span></label>
             <select className="select" value={form.rol} onChange={(e) => set('rol', e.target.value)}>
               <option value="Investigador">Investigador</option>
               <option value="Administrador">Administrador</option>
-              <option value="Consultor">Consultor</option>
+              <option value="AutoridadIndigena">Autoridad Indígena</option>
             </select>
           </div>
           {esNuevo && (
             <div className="field">
               <label>Contraseña temporal<span className="required">*</span></label>
-              <input className="input" type="password" placeholder="Contraseña temporal" value={form.contrasena} onChange={(e) => set('contrasena', e.target.value)} required={esNuevo} minLength={8} />
+              <input className="input" type="password" placeholder="Contraseña temporal" value={form.password} onChange={(e) => set('password', e.target.value)} required={esNuevo} minLength={8} />
             </div>
           )}
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', paddingTop: 8 }}>

@@ -41,7 +41,7 @@ export default function DetallePublico() {
           <div style={{ flex: 1 }}>
             <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>{registro.nombreLugar}</h1>
             <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 20 }}>
-              {registro.tipoEspacioSagrado.replace('_', ' ')} · {registro.comunidad}
+              {(registro.tipoEspacio ?? '').replace(/_/g, ' ')} · {registro.comunidad}
             </div>
 
             <div className="card" style={{ marginBottom: 20 }}>

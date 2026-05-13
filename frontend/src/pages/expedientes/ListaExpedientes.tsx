@@ -17,7 +17,7 @@ export default function ListaExpedientes() {
   const cargar = (pag: number, q: string) => {
     setCargando(true);
     expedientesApi.listar(pag, POR_PAGINA, q || undefined)
-      .then((res) => { setExpedientes(res.data); setTotal(res.total); })
+      .then((res) => { setExpedientes(res.resultados); setTotal(res.total); })
       .catch(() => null)
       .finally(() => setCargando(false));
   };
@@ -90,7 +90,7 @@ export default function ListaExpedientes() {
               <tr key={exp.id}>
                 <td style={{ fontWeight: 500 }}>{exp.nombreLugar}</td>
                 <td style={{ color: 'var(--color-text-secondary)' }}>{exp.comunidad}</td>
-                <td style={{ color: 'var(--color-text-secondary)' }}>{exp.tipoEspacioSagrado.replace('_', ' ')}</td>
+                <td style={{ color: 'var(--color-text-secondary)' }}>{(exp.tipoEspacio ?? '').replace(/_/g, ' ')}</td>
                 <td><Badge estado={exp.estado} /></td>
                 <td>
                   <div style={{ display: 'flex', gap: 8 }}>

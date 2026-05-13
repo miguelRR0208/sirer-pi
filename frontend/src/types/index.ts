@@ -1,12 +1,13 @@
-export type Rol = 'Investigador' | 'Administrador' | 'Consultor';
+export type Rol = 'Investigador' | 'Administrador' | 'AutoridadIndigena';
 export type EstadoExpediente = 'Borrador' | 'En_Revision' | 'Completo' | 'Eliminado';
-export type TipoEspacioSagrado = 'Sitio_Sagrado' | 'Ruta_Sagrada' | 'Lugar_Sagrado' | 'Zona_Ceremonial';
+export type TipoEspacio = 'Sitio_Sagrado' | 'Ruta_Sagrada' | 'Lugar_Sagrado' | 'Zona_Ceremonial';
 export type VisibilidadSeccion = 'Publica' | 'Restringida';
 
 export interface Usuario {
   id: string;
+  username: string;
   nombreCompleto: string;
-  correo: string;
+  email: string;
   rol: Rol;
   activo: boolean;
   creadoEn: string;
@@ -20,12 +21,12 @@ export interface Expediente {
   comunidad: string;
   municipio?: string;
   estado: EstadoExpediente;
-  tipoEspacioSagrado: TipoEspacioSagrado;
+  tipoEspacio: TipoEspacio;
   descripcion?: string;
   fechaLevantamiento?: string;
-  creadoPor: string;
-  creadoEn: string;
-  actualizadoEn: string;
+  investigadorId: string;
+  fechaCreacion: string;
+  fechaUltimaModificacion: string;
   fichaFisicaCargada: boolean;
 }
 
@@ -50,12 +51,11 @@ export interface ArchivoMultimedia {
 }
 
 export interface PaginatedResponse<T> {
-  data: T[];
+  resultados: T[];
   total: number;
-  pagina: number;
-  porPagina: number;
 }
 
 export interface AuthTokens {
   accessToken: string;
+  rol: string;
 }

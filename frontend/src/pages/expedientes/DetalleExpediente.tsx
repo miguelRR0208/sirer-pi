@@ -95,7 +95,7 @@ export default function DetalleExpediente() {
               { label: 'Nombre Originario', value: expediente.nombreOriginario || '—' },
               { label: 'Comunidad', value: expediente.comunidad },
               { label: 'Municipio', value: expediente.municipio || '—' },
-              { label: 'Tipo de Espacio Sagrado', value: expediente.tipoEspacioSagrado.replace('_', ' ') },
+              { label: 'Tipo de Espacio Sagrado', value: (expediente.tipoEspacio ?? '').replace(/_/g, ' ') },
               { label: 'Fecha de Levantamiento', value: expediente.fechaLevantamiento ? new Date(expediente.fechaLevantamiento).toLocaleDateString('es-MX') : '—' },
             ].map(({ label, value }) => (
               <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

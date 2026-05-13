@@ -1,9 +1,10 @@
-import { Controller, Post, Patch, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, Inject, NotFoundException } from '@nestjs/common';
 import { CrearUsuarioUseCase } from '../../../application/use-cases/crear-usuario.use-case';
 import { ModificarUsuarioUseCase } from '../../../application/use-cases/modificar-usuario.use-case';
 import { DarDeBajaUsuarioUseCase } from '../../../application/use-cases/dar-de-baja-usuario.use-case';
 import { CrearUsuarioDto } from '../../../application/dto/crear-usuario.dto';
 import { ModificarUsuarioDto } from '../../../application/dto/modificar-usuario.dto';
+import { UsuarioRepositoryPort } from '../../../domain/ports/usuario.repository-port';
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
@@ -15,7 +16,31 @@ export class UsuarioController {
     private readonly crearUsuarioUseCase: CrearUsuarioUseCase,
     private readonly modificarUsuarioUseCase: ModificarUsuarioUseCase,
     private readonly darDeBajaUsuarioUseCase: DarDeBajaUsuarioUseCase,
+    @Inject('UsuarioRepositoryPort') private readonly usuarioRepo: UsuarioRepositoryPort,
   ) {}
+
+  @Get()
+  @Roles('Administrador')
+  async listarUsuarios() {
+    const usuarios = await this.usuarioRepo.findAll();
+    return { resultados: usuarios, total: usuarios.length };
+  }
+
+  @Get('perfil')
+  @Roles('Administrador', 'Investigador', 'AutoridadIndigena')
+  async obtenerPerfil(@Request() req) {
+    const usuario = await this.usuarioRepo.findById(req.user.id);
+    if (!usuario) throw new NotFoundException('Usuario no encontrado');
+    return usuario;
+  }
+
+  @Get(':id')
+  @Roles('Administrador')
+  async obtenerUsuario(@Param('id') id: string) {
+    const usuario = await this.usuarioRepo.findById(id);
+    if (!usuario) throw new NotFoundException('Usuario no encontrado');
+    return usuario;
+  }
 
   @Post()
   @Roles('Administrador')

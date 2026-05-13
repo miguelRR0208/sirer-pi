@@ -28,6 +28,11 @@ export class UsuarioOrmAdapter implements UsuarioRepositoryPort {
     return this.toEntity(saved);
   }
 
+  async findAll(): Promise<Usuario[]> {
+    const orms = await this.repo.find({ order: { creadoEn: 'DESC' } });
+    return orms.map((o) => this.toEntity(o));
+  }
+
   async darDeBaja(id: string, adminId: string): Promise<void> {
     await this.repo.update(id, {
       activo: false,
