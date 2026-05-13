@@ -1,0 +1,138 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, ILike } from 'typeorm';
+import { ExpedienteOrmEntity } from './expediente.orm-entity';
+import {
+  ExpedienteRepositoryPort,
+  BusquedaExpedienteInput,
+  RestriccionRol,
+} from '../../../domain/ports/expediente.repository-port';
+import { Expediente, SeccionExpediente } from '../../../domain/entities/expediente.entity';
+
+@Injectable()
+export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
+  constructor(
+    @InjectRepository(ExpedienteOrmEntity)
+    private readonly repo: Repository<ExpedienteOrmEntity>,
+  ) {}
+
+  async save(expediente: Expediente): Promise<Expediente> {
+    const orm = this.repo.create(expediente as any);
+    const guardado = await this.repo.save(orm);
+    return this.toEntity(guardado);
+  }
+
+  async findById(id: string): Promise<Expediente | null> {
+    const found = await this.repo.findOne({ where: { id } });
+    return found ? this.toEntity(found) : null;
+  }
+
+  async existeNumeroLevantamiento(numero: string, excludeId?: string): Promise<boolean> {
+    const qb = this.repo.createQueryBuilder('e')
+      .where('e.numero_levantamiento = :numero', { numero });
+    if (excludeId) {
+      qb.andWhere('e.id != :excludeId', { excludeId });
+    }
+    return (await qb.getCount()) > 0;
+  }
+
+  async buscar(
+    filtros: BusquedaExpedienteInput,
+    restriccion: RestriccionRol,
+  ): Promise<{ items: Expediente[]; total: number }> {
+    const qb = this.repo.createQueryBuilder('e')
+      .where('e.estado != :eliminado', { eliminado: 'Eliminado' });
+
+    if (restriccion.rol === 'Investigador') {
+      qb.andWhere('e.investigador_id = :uid', { uid: restriccion.usuarioId });
+    }
+    if (filtros.puebloOriginario) {
+      qb.andWhere('e.pueblo_originario ILIKE :po', { po: `%${filtros.puebloOriginario}%` });
+    }
+    if (filtros.comunidad) {
+      qb.andWhere('e.comunidad ILIKE :com', { com: `%${filtros.comunidad}%` });
+    }
+    if (filtros.nombreLugar) {
+      qb.andWhere('e.nombre_lugar ILIKE :nl', { nl: `%${filtros.nombreLugar}%` });
+    }
+    if (filtros.tipoEspacio) {
+      qb.andWhere('e.tipo_espacio = :te', { te: filtros.tipoEspacio });
+    }
+    if (filtros.estado) {
+      qb.andWhere('e.estado = :est', { est: filtros.estado });
+    }
+
+    const pagina = filtros.pagina ?? 1;
+    const limite = filtros.limite ?? 20;
+    qb.skip((pagina - 1) * limite).take(limite);
+
+    const [rows, total] = await qb.getManyAndCount();
+    return { items: rows.map(r => this.toEntity(r)), total };
+  }
+
+  async findByIdConPermiso(id: string, usuarioId: string, rol: string): Promise<Expediente | null> {
+    const found = await this.repo.findOne({ where: { id } });
+    if (!found || found.estado === 'Eliminado') return null;
+    if (rol === 'Investigador' && found.investigadorId !== usuarioId) return null;
+    return this.toEntity(found);
+  }
+
+  async updateSeccion(id: string, seccion: SeccionExpediente, datos: any): Promise<Expediente> {
+    const columnMap: Record<SeccionExpediente, string[]> = {
+      'datos-generales': [
+        'puebloOriginario','nucleoAgrario','comunidad','numeroLevantamiento',
+        'fechaLevantamiento','tipoEspacio','tipoEspacioPersonalizado','nombreLugar','alias','comoSeLlega',
+      ],
+      ubicacion: [],
+      seccion3: [],
+      seccion4: [],
+      seccion5: [],
+      seccion6: [],
+      seccion7: [],
+      seccion8: [],
+    };
+
+    const allowed = columnMap[seccion];
+    const update: Partial<ExpedienteOrmEntity> = {};
+    for (const key of allowed) {
+      if (datos[key] !== undefined) {
+        (update as any)[key] = datos[key];
+      }
+    }
+
+    await this.repo.update({ id }, update);
+    const updated = await this.repo.findOne({ where: { id } });
+    return this.toEntity(updated!);
+  }
+
+  async darDeBaja(id: string, usuarioId: string): Promise<void> {
+    await this.repo.update({ id }, {
+      estado: 'Eliminado',
+      bajaPor: usuarioId,
+      fechaBaja: new Date(),
+    });
+  }
+
+  private toEntity(orm: ExpedienteOrmEntity): Expediente {
+    const exp = new Expediente();
+    exp.id = orm.id;
+    exp.folio = orm.folio;
+    exp.puebloOriginario = orm.puebloOriginario;
+    exp.nucleoAgrario = orm.nucleoAgrario;
+    exp.comunidad = orm.comunidad;
+    exp.numeroLevantamiento = orm.numeroLevantamiento;
+    exp.fechaLevantamiento = orm.fechaLevantamiento;
+    exp.tipoEspacio = orm.tipoEspacio;
+    exp.tipoEspacioPersonalizado = orm.tipoEspacioPersonalizado;
+    exp.nombreLugar = orm.nombreLugar;
+    exp.alias = orm.alias;
+    exp.comoSeLlega = orm.comoSeLlega;
+    exp.estado = orm.estado;
+    exp.investigadorId = orm.investigadorId;
+    exp.bajaPor = orm.bajaPor;
+    exp.fechaBaja = orm.fechaBaja;
+    exp.fechaCreacion = orm.fechaCreacion;
+    exp.fechaUltimaModificacion = orm.fechaUltimaModificacion;
+    return exp;
+  }
+}

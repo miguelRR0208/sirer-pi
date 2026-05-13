@@ -1,0 +1,29 @@
+import { Expediente, SeccionExpediente } from '../entities/expediente.entity';
+
+export interface BusquedaExpedienteInput {
+  puebloOriginario?: string;
+  comunidad?: string;
+  nombreLugar?: string;
+  tipoEspacio?: string;
+  estado?: string;
+  pagina?: number;
+  limite?: number;
+}
+
+export interface RestriccionRol {
+  rol: string;
+  usuarioId: string;
+}
+
+export interface ExpedienteRepositoryPort {
+  save(expediente: Expediente): Promise<Expediente>;
+  findById(id: string): Promise<Expediente | null>;
+  existeNumeroLevantamiento(numero: string, excludeId?: string): Promise<boolean>;
+  buscar(
+    filtros: BusquedaExpedienteInput,
+    restriccion: RestriccionRol,
+  ): Promise<{ items: Expediente[]; total: number }>;
+  findByIdConPermiso(id: string, usuarioId: string, rol: string): Promise<Expediente | null>;
+  updateSeccion(id: string, seccion: SeccionExpediente, datos: any): Promise<Expediente>;
+  darDeBaja(id: string, usuarioId: string): Promise<void>;
+}
