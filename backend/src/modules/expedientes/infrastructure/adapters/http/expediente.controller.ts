@@ -47,20 +47,20 @@ export class ExpedienteController {
   crearExpediente(@Body() dto: CrearExpedienteDto, @Request() req: any) {
     return this.crearExpedienteUseCase.execute({
       ...dto,
-      investigadorId: req.user.sub,
+      investigadorId: req.user.id,
     });
   }
 
   @Get()
   @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   buscarExpedientes(@Query() query: BusquedaExpedienteQueryDto, @Request() req: any) {
-    return this.buscarExpedientesUseCase.execute(query, req.user.sub, req.user.rol);
+    return this.buscarExpedientesUseCase.execute(query, req.user.id, req.user.rol);
   }
 
   @Get(':id')
   @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   getExpediente(@Param('id') id: string, @Request() req: any) {
-    return this.buscarExpedientesUseCase.getById(id, req.user.sub, req.user.rol);
+    return this.buscarExpedientesUseCase.getById(id, req.user.id, req.user.rol);
   }
 
   @Patch(':id/datos-generales')
@@ -70,7 +70,7 @@ export class ExpedienteController {
     @Body() dto: EditarDatosGeneralesDto,
     @Request() req: any,
   ) {
-    return this.editarDatosGeneralesUseCase.execute(id, { ...dto, usuarioId: req.user.sub });
+    return this.editarDatosGeneralesUseCase.execute(id, { ...dto, usuarioId: req.user.id });
   }
 
   @Patch(':id')
@@ -80,13 +80,13 @@ export class ExpedienteController {
     @Body() body: { seccion: SeccionExpediente; datos: any },
     @Request() req: any,
   ) {
-    return this.editarExpedienteUseCase.execute(id, body.seccion, body.datos, req.user.sub);
+    return this.editarExpedienteUseCase.execute(id, body.seccion, body.datos, req.user.id);
   }
 
   @Delete(':id')
   @Roles('Administrador', 'Investigador')
   eliminarExpediente(@Param('id') id: string, @Request() req: any) {
-    return this.eliminarExpedienteUseCase.execute(id, req.user.sub, req.user.rol);
+    return this.eliminarExpedienteUseCase.execute(id, req.user.id, req.user.rol);
   }
 
   @Patch(':id/historia-oral')

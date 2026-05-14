@@ -11,7 +11,7 @@ describe('CU-14 — Cerrar sesión', () => {
 
   it('al cerrar sesión se elimina el token y redirige al login', () => {
     cy.contains('Cerrar sesión').click({ force: true });
-    cy.url().should('include', '/login').or('eq', Cypress.config('baseUrl') + '/');
+    cy.url().should('include', '/login');
     cy.window().its('localStorage').invoke('getItem', 'access_token').should('be.null');
   });
 

@@ -1,6 +1,6 @@
 export type Rol = 'Investigador' | 'Administrador' | 'AutoridadIndigena';
 export type EstadoExpediente = 'Borrador' | 'En_Revision' | 'Completo' | 'Eliminado';
-export type TipoEspacio = 'Sitio_Sagrado' | 'Ruta_Sagrada' | 'Lugar_Sagrado' | 'Zona_Ceremonial';
+export type TipoEspacio = 'Sitio sagrado' | 'Lugar sagrado' | 'Centro Ceremonial' | 'Tukipa' | 'Ruta Sagrada' | 'Patio familiar' | 'Casa de reunión' | 'Capilla' | 'Teyupani' | 'Otro';
 export type VisibilidadSeccion = 'Publica' | 'Restringida';
 
 export interface Usuario {
@@ -17,12 +17,15 @@ export interface Expediente {
   id: string;
   folio: string;
   nombreLugar: string;
-  nombreOriginario?: string;
+  puebloOriginario: string;
+  nucleoAgrario?: string;
   comunidad: string;
-  municipio?: string;
+  numeroLevantamiento?: string;
   estado: EstadoExpediente;
-  tipoEspacio: TipoEspacio;
-  descripcion?: string;
+  tipoEspacio: TipoEspacio | null;
+  tipoEspacioPersonalizado?: string;
+  alias?: string;
+  comoSeLlega?: string;
   fechaLevantamiento?: string;
   investigadorId: string;
   fechaCreacion: string;

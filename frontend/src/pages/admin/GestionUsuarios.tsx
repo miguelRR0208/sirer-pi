@@ -16,10 +16,18 @@ export default function GestionUsuarios() {
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  useEffect(() => {
+  const cargarUsuarios = () => {
     setCargando(true);
     usuariosApi.listar().then((r) => { setUsuarios(r.resultados); setTotal(r.total); }).catch(() => null).finally(() => setCargando(false));
-  }, []);
+  };
+
+  useEffect(() => { cargarUsuarios(); }, []);
+
+  const handleDarDeBaja = async (id: string) => {
+    if (!window.confirm('¿Confirmas dar de baja a este usuario? Esta acción es irreversible.')) return;
+    await usuariosApi.darDeBaja(id).catch(() => null);
+    cargarUsuarios();
+  };
 
   const filtrados = usuarios.filter((u) =>
     u.nombreCompleto.toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -89,7 +97,13 @@ export default function GestionUsuarios() {
                       <button className="btn-icon" title="Editar" onClick={() => navigate(`/usuarios/${u.id}/editar`)}>
                         <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>edit</span>
                       </button>
-                      <button className="btn-icon" title="Dar de baja">
+                      <button
+                        className="btn-icon"
+                        title="Dar de baja"
+                        disabled={!u.activo}
+                        onClick={() => handleDarDeBaja(u.id)}
+                        style={{ opacity: u.activo ? 1 : 0.35, cursor: u.activo ? 'pointer' : 'not-allowed' }}
+                      >
                         <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>person_off</span>
                       </button>
                     </div>

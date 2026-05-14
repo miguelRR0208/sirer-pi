@@ -20,7 +20,7 @@ function BannerProximaIteracion({ cu, descripcion }: { cu: string; descripcion: 
         background: '#FEF3C7', border: '1px solid #FCD34D',
         borderRadius: 6, padding: '8px 16px',
       }}>
-        <strong>{cu}</strong> — Funcionalidad programada para la siguiente iteración
+        <strong>{cu}</strong> — Funcionalidad programada para la próxima iteración
       </div>
     </div>
   );
@@ -92,10 +92,10 @@ export default function DetalleExpediente() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
             {[
               { label: 'Nombre del Lugar', value: expediente.nombreLugar },
-              { label: 'Nombre Originario', value: expediente.nombreOriginario || '—' },
+              { label: 'Pueblo Originario', value: expediente.puebloOriginario || '—' },
               { label: 'Comunidad', value: expediente.comunidad },
-              { label: 'Municipio', value: expediente.municipio || '—' },
-              { label: 'Tipo de Espacio Sagrado', value: (expediente.tipoEspacio ?? '').replace(/_/g, ' ') },
+              { label: 'No. de Levantamiento', value: expediente.numeroLevantamiento || '—' },
+              { label: 'Tipo de Espacio Sagrado', value: expediente.tipoEspacio ?? '—' },
               { label: 'Fecha de Levantamiento', value: expediente.fechaLevantamiento ? new Date(expediente.fechaLevantamiento).toLocaleDateString('es-MX') : '—' },
             ].map(({ label, value }) => (
               <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -103,10 +103,10 @@ export default function DetalleExpediente() {
                 <span style={{ fontSize: 14 }}>{value}</span>
               </div>
             ))}
-            {expediente.descripcion && (
+            {expediente.comoSeLlega && (
               <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Cómo se llega</span>
-                <span style={{ fontSize: 14, lineHeight: 1.6 }}>{expediente.descripcion}</span>
+                <span style={{ fontSize: 14, lineHeight: 1.6 }}>{expediente.comoSeLlega}</span>
               </div>
             )}
           </div>

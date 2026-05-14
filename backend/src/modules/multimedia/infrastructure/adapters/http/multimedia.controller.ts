@@ -37,6 +37,6 @@ export class MultimediaController {
     @UploadedFile() archivo: Express.Multer.File,
     @Request() req: any,
   ) {
-    return this.cargarFichaPDFUseCase.execute(id, archivo, req.user.sub);
+    return this.cargarFichaPDFUseCase.execute(id, archivo, req.user.id);
   }
 }

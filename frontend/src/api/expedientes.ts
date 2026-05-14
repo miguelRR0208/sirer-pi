@@ -4,17 +4,20 @@ import type { Expediente, PaginatedResponse } from '../types';
 export const expedientesApi = {
   listar: (pagina = 1, limite = 20, busqueda?: string) =>
     client.get<PaginatedResponse<Expediente>>('/expedientes', {
-      params: { pagina, limite, busqueda },
+      params: { pagina, limite, nombreLugar: busqueda || undefined },
     }).then((r) => r.data),
 
   obtener: (id: string) =>
     client.get<Expediente>(`/expedientes/${id}`).then((r) => r.data),
 
-  crear: (datos: Partial<Expediente>) =>
-    client.post<Expediente>('/expedientes', datos).then((r) => r.data),
+  crear: (datos: { puebloOriginario: string; comunidad: string; nombreLugar: string }) =>
+    client.post<{ id: string; folio: string; estado: string; fechaCreacion: string }>('/expedientes', datos).then((r) => r.data),
 
   editarSeccion: (id: string, seccion: string, datos: object) =>
     client.patch<Expediente>(`/expedientes/${id}`, { seccion, datos }).then((r) => r.data),
+
+  editarDatosGenerales: (id: string, datos: object) =>
+    client.patch(`/expedientes/${id}/datos-generales`, datos).then((r) => r.data),
 
   eliminar: (id: string) =>
     client.delete(`/expedientes/${id}`).then((r) => r.data),

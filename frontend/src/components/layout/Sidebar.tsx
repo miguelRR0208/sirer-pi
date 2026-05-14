@@ -12,7 +12,6 @@ const NAV_ITEMS: NavItemDef[] = [
   { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
   { to: '/expedientes', icon: 'folder_open', label: 'Expedientes' },
   { to: '/usuarios', icon: 'people', label: 'Usuarios', soloAdmin: true },
-  { to: '/catalogos', icon: 'menu_book', label: 'Catálogos', soloAdmin: true },
 ];
 
 export default function Sidebar() {
@@ -42,13 +41,15 @@ export default function Sidebar() {
             {item.label}
           </NavLink>
         ))}
-        <NavLink
-          to="/portal"
-          className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+        <span
+          className="nav-item"
+          title="Portal Público — disponible en la siguiente iteración (CU-09)"
+          style={{ opacity: 0.45, cursor: 'not-allowed', userSelect: 'none' }}
         >
           <span className="material-icons">public</span>
           Portal Público
-        </NavLink>
+          <span style={{ fontSize: 9, marginLeft: 4, background: '#FCD34D', color: '#78350F', borderRadius: 3, padding: '1px 4px', fontWeight: 700 }}>S2</span>
+        </span>
       </nav>
       <div style={{ padding: '16px 8px' }}>
         <button

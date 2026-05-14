@@ -30,7 +30,7 @@ describe('CU-13 — Iniciar sesión', () => {
   it('no permite acceder al dashboard sin autenticación', () => {
     cy.clearLocalStorage();
     cy.visit('/dashboard');
-    cy.url().should('include', '/login').or('not.include', '/dashboard');
+    cy.url().should('not.include', '/dashboard');
   });
 
   it('el botón queda deshabilitado mientras procesa la solicitud', () => {

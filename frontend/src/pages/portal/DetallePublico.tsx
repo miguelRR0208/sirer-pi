@@ -47,14 +47,14 @@ export default function DetallePublico() {
             <div className="card" style={{ marginBottom: 20 }}>
               <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Descripción</h2>
               <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--color-text-secondary)' }}>
-                {registro.descripcion ?? 'Sin descripción pública disponible.'}
+                {registro.comoSeLlega ?? 'Sin descripción pública disponible.'}
               </p>
             </div>
 
             <div className="card">
               <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Ubicación general</h2>
               <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                Municipio de {registro.municipio ?? '—'}, {registro.comunidad}
+                Municipio de {registro.numeroLevantamiento ?? '—'}, {registro.comunidad}
               </p>
               <div className="alert alert-info" style={{ marginTop: 12, fontSize: 12 }}>
                 <span className="material-icons" style={{ fontSize: 14 }}>info</span>

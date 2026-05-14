@@ -28,7 +28,7 @@ export default function CatalogoPublico() {
           para implementarse en el siguiente sprint.
         </p>
         <div style={{ background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 6, padding: '10px 20px', fontSize: 12, color: '#92400E' }}>
-          <strong>CU-09 / CU-20</strong> — Catálogo público y generación: Se implementarán en el siguiente sprint
+          <strong>CU-09 / CU-20</strong> — Disponible en la próxima iteración
         </div>
       </div>
 

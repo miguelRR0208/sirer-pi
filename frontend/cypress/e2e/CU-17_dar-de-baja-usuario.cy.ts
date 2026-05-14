@@ -11,17 +11,20 @@ describe('CU-17 — Dar de baja usuario', () => {
   });
 
   it('al dar de baja el usuario aparece como Inactivo', () => {
-    // Crea un usuario temporal para la baja
+    // Usuario con nombre único por ejecución para evitar colisión con runs previos
+    const ts = Date.now();
+    const username = `baja_ts_${ts}`;
+    const nombreCompleto = `Baja Temporal ${ts}`;
     cy.crearUsuarioViaAPI({
-      username: 'baja_test01',
-      email: 'baja.test01@inah.gob.mx',
+      username,
+      email: `baja.ts${ts}@inah.gob.mx`,
       password: 'Baja2025!',
-      nombreCompleto: 'Usuario Para Baja',
+      nombreCompleto,
       rol: 'Investigador',
     });
     cy.reload();
-    cy.contains('Usuario Para Baja').parents('tr').find('button[title="Dar de baja"]').click();
-    cy.contains('Usuario Para Baja').parents('tr').contains('Inactivo').should('be.visible');
+    cy.contains(nombreCompleto).parents('tr').find('button[title="Dar de baja"]').click();
+    cy.contains(nombreCompleto).parents('tr').contains('Inactivo').should('be.visible');
   });
 
   it('la baja es lógica: el usuario sigue visible en la lista pero inactivo', () => {

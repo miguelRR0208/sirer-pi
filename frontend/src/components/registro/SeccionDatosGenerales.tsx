@@ -2,20 +2,25 @@ import { useState, FormEvent } from 'react';
 
 interface Props {
   onGuardar: (datos: object) => Promise<void>;
+  onGuardarBorrador?: (datos: object) => void;
 }
 
-const TIPOS = ['Sitio_Sagrado', 'Ruta_Sagrada', 'Lugar_Sagrado', 'Zona_Ceremonial'];
+const TIPOS_ESPACIO = [
+  'Sitio sagrado', 'Lugar sagrado', 'Centro Ceremonial', 'Tukipa',
+  'Ruta Sagrada', 'Patio familiar', 'Casa de reunión', 'Capilla', 'Teyupani', 'Otro',
+];
 
-export default function SeccionDatosGenerales({ onGuardar }: Props) {
+export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador }: Props) {
   const [form, setForm] = useState({
-    nombreLugar: '',
-    nombreOriginario: '',
+    puebloOriginario: '',
+    nucleoAgrario: '',
     comunidad: '',
-    municipio: '',
+    numeroLevantamiento: '',
     tipoEspacio: '',
-    nombreLugarLocal: '',
     fechaLevantamiento: '',
-    descripcion: '',
+    nombreLugar: '',
+    alias: '',
+    comoSeLlega: '',
   });
   const [guardando, setGuardando] = useState(false);
 
@@ -34,11 +39,11 @@ export default function SeccionDatosGenerales({ onGuardar }: Props) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="field">
           <label>Pueblo Originario<span className="required">*</span></label>
-          <input className="input" placeholder="Pueblo Originario" value={form.nombreOriginario} onChange={(e) => set('nombreOriginario', e.target.value)} />
+          <input className="input" placeholder="Pueblo Originario" value={form.puebloOriginario} onChange={(e) => set('puebloOriginario', e.target.value)} required />
         </div>
         <div className="field">
           <label>Nuevo Agente / Ejido / Localidad</label>
-          <input className="input" placeholder="Nuevo Agente / Ejido / Localidad" value={form.nombreLugarLocal} onChange={(e) => set('nombreLugarLocal', e.target.value)} />
+          <input className="input" placeholder="Nuevo Agente / Ejido / Localidad" value={form.nucleoAgrario} onChange={(e) => set('nucleoAgrario', e.target.value)} />
         </div>
         <div className="field">
           <label>Comunidad<span className="required">*</span></label>
@@ -46,37 +51,36 @@ export default function SeccionDatosGenerales({ onGuardar }: Props) {
         </div>
         <div className="field">
           <label>No. de Levantamiento</label>
-          <input className="input" placeholder="No. de Levantamiento" value={form.municipio} onChange={(e) => set('municipio', e.target.value)} />
+          <input className="input" placeholder="No. de Levantamiento" value={form.numeroLevantamiento} onChange={(e) => set('numeroLevantamiento', e.target.value)} />
         </div>
         <div className="field">
           <label>Fecha del Levantamiento<span className="required">*</span></label>
           <input className="input" type="date" value={form.fechaLevantamiento} onChange={(e) => set('fechaLevantamiento', e.target.value)} required />
         </div>
         <div className="field">
-          <label>Tipo de Espacio Sagrado<span className="required">*</span></label>
-          <select className="select" value={form.tipoEspacio} onChange={(e) => set('tipoEspacio', e.target.value)} required>
+          <label>Tipo de Espacio Sagrado</label>
+          <select className="select" value={form.tipoEspacio} onChange={(e) => set('tipoEspacio', e.target.value)}>
             <option value="">Seleccionar Tipo</option>
-            {TIPOS.map((t) => <option key={t} value={t}>{t.replace(/_/g, ' ')}</option>)}
+            {TIPOS_ESPACIO.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
         <div className="field">
           <label>Nombre del Lugar<span className="required">*</span></label>
           <input className="input" placeholder="Nombre del Lugar" value={form.nombreLugar} onChange={(e) => set('nombreLugar', e.target.value)} required />
         </div>
-      </div>
-
-      <div className="field">
-        <label>Alias / Otros Nombres del Lugar</label>
-        <input className="input" placeholder="Alias / Otros Nombres del Lugar" value={''} readOnly />
+        <div className="field">
+          <label>Alias / Otros Nombres</label>
+          <input className="input" placeholder="Alias / Otros Nombres del Lugar" value={form.alias} onChange={(e) => set('alias', e.target.value)} />
+        </div>
       </div>
 
       <div className="field">
         <label>¿Cómo se llega al lugar?</label>
-        <textarea className="textarea" placeholder="¿Cómo se llega al lugar?" value={form.descripcion} onChange={(e) => set('descripcion', e.target.value)} />
+        <textarea className="textarea" placeholder="¿Cómo se llega al lugar?" value={form.comoSeLlega} onChange={(e) => set('comoSeLlega', e.target.value)} />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, paddingTop: 8 }}>
-        <button type="button" className="btn btn-secondary">Guardar Borrador</button>
+        <button type="button" className="btn btn-secondary" onClick={onGuardarBorrador ? () => onGuardarBorrador(form) : undefined}>Guardar</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null}
           Siguiente Sección

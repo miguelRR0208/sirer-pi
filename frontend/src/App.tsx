@@ -40,6 +40,7 @@ function AppRoutes() {
       <Route path="/portal" element={<PortalPublico />} />
       <Route path="/portal/registro/:id" element={<DetallePublico />} />
       <Route path="/portal/catalogo" element={<CatalogoPublico />} />
+      <Route path="/catalogo" element={<CatalogoPublico />} />
 
       <Route
         path="/"
