@@ -52,7 +52,7 @@ El sistema usa valores por defecto definidos en `docker-compose.yml`. Para sobre
 POSTGRES_DB=sirer_pi
 POSTGRES_USER=sirer_user
 POSTGRES_PASSWORD=sirer_pass
-JWT_SECRET=cambia_este_secreto_en_produccion
+JWT_SECRET=
 JWT_EXPIRES_IN=8h
 ```
 
