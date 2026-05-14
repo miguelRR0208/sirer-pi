@@ -22,8 +22,8 @@ export class EditarElementosFisicosUseCase {
       el.expedienteId = expedienteId;
       el.tipo = dto.tipo;
       el.forma = dto.forma;
-      el.ancestroDeidad = dto.ancestroDeidad ?? null;
-      el.usoLugar = dto.usoLugar ?? null;
+      el.ancestroDeidad = dto.ancestroDeidad ?? (dto as any).ancestrosBiblioteca ?? null;
+      el.usoLugar = dto.usoLugar ?? (dto as any).descripcionUso ?? null;
       el.caracteristicas = dto.caracteristicas ?? null;
       el.elementosLugar = dto.elementosLugar ?? null;
       el.largoM = dto.largoM ?? null;

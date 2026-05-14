@@ -1,5 +1,4 @@
 import { Entity, PrimaryColumn, Column } from 'typeorm';
-import { FormaElemento } from '../../../domain/entities/elemento-fisico.entity';
 
 @Entity('elementos_fisicos')
 export class ElementoFisicoOrmEntity {
@@ -10,10 +9,10 @@ export class ElementoFisicoOrmEntity {
   expedienteId: string;
 
   @Column()
-  tipo: 'Natural' | 'Natural transformado';
+  tipo: string;
 
   @Column()
-  forma: FormaElemento;
+  forma: string;
 
   @Column({ name: 'ancestro_deidad', nullable: true })
   ancestroDeidad: string | null;

@@ -7,8 +7,8 @@ export type FormaElemento =
 export class ElementoFisico {
   id: string;
   expedienteId: string;
-  tipo: 'Natural' | 'Natural transformado';
-  forma: FormaElemento;
+  tipo: string;
+  forma: string;
   ancestroDeidad: string | null;
   usoLugar: string | null;
   caracteristicas: string | null;

@@ -10,12 +10,14 @@ interface Props {
 
 export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
   const [historiaRelatos, setHistoriaRelatos] = useState(initialData?.historiaRelatos ?? '');
+  const [nombreInformante, setNombreInformante] = useState('');
   const [guardando, setGuardando] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    await expedientesApi.editarHistoriaOral(expedienteId, { historiaRelatos }).catch(() => null);
+    const informantes = nombreInformante.trim() ? [{ nombre: nombreInformante.trim() }] : [];
+    await expedientesApi.editarHistoriaOral(expedienteId, { historiaRelatos, informantes }).catch(() => null);
     setGuardando(false);
     onSiguiente();
   };
@@ -37,7 +39,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
 
       <div className="field">
         <label>Nombre del Informante</label>
-        <input className="input" placeholder="Nombre del informante" />
+        <input className="input" placeholder="Nombre del informante" value={nombreInformante} onChange={(e) => setNombreInformante(e.target.value)} />
       </div>
 
       <div className="field">

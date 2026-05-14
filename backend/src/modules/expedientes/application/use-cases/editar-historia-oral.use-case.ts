@@ -3,6 +3,7 @@ import { ExpedienteRepositoryPort } from '../../domain/ports/expediente.reposito
 import { ExpedienteDomainService } from '../../domain/expediente.domain-service';
 import { EditarHistoriaOralInput, EditarHistoriaOralOutput } from '../dto/editar-historia-oral.dto';
 import { ExpedienteNoEncontradoException } from '../../../../shared/exceptions/domain.exceptions';
+import { HistoriaOralAdapter } from '../../infrastructure/adapters/persistence/historia-oral.typeorm-adapter';
 
 @Injectable()
 export class EditarHistoriaOralUseCase {
@@ -12,6 +13,7 @@ export class EditarHistoriaOralUseCase {
     @Inject('MultimediaRepositoryPort')
     private readonly multimediaRepo: any,
     private readonly domainService: ExpedienteDomainService,
+    private readonly historiaOralAdapter: HistoriaOralAdapter,
   ) {}
 
   async execute(id: string, input: EditarHistoriaOralInput): Promise<EditarHistoriaOralOutput> {
@@ -21,7 +23,7 @@ export class EditarHistoriaOralUseCase {
     this.domainService.validarEditable(expediente);
     this.domainService.validarHistoriaOral(input.historiaRelatos, input.informantes);
 
-    await this.expedienteRepo.guardarHistoriaOral(
+    await this.historiaOralAdapter.guardarHistoriaOral(
       id,
       input.historiaRelatos,
       input.informantes ?? [],

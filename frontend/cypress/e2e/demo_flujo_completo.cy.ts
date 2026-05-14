@@ -219,8 +219,9 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.contains('button', 'Finalizar Registro').click();
     cy.wait(W * 2);
 
-    // Expediente completo — vista de detalle
-    cy.url().should('match', /\/expedientes\/[a-z0-9-]+$/);
+    // Expediente completo — vista de detalle; capturar ID
+    cy.url().should('match', /\/expedientes\/[a-z0-9-]+$/)
+      .then((url) => { cy.wrap(url.split('/').pop()).as('expId'); });
     cy.contains('Cerro Quemado').should('be.visible');
     cy.wait(W);
 
@@ -229,9 +230,7 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     // ─── 3. AUTORIDAD INDÍGENA: explorar expediente ────────────────────────
     loginUI('aut.demo01', 'Demo2025!');
 
-    cy.visit('/expedientes');
-    cy.wait(W);
-    cy.contains('Cerro Quemado').parents('tr').find('button[title="Ver detalle"]').click();
+    cy.get('@expId').then((id) => cy.visit(`/expedientes/${id}`));
     cy.wait(W);
 
     // Navegar por las pestañas del expediente
@@ -251,9 +250,7 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     // ─── 4. ADMIN: regresar expediente a borrador ──────────────────────────
     loginUI('admin', 'Admin2025!');
 
-    cy.visit('/expedientes');
-    cy.wait(W);
-    cy.contains('Cerro Quemado').parents('tr').find('button[title="Ver detalle"]').click();
+    cy.get('@expId').then((id) => cy.visit(`/expedientes/${id}`));
     cy.wait(W);
 
     // El botón "Regresar a Borrador" solo aparece cuando estado === 'Completo'
@@ -267,9 +264,7 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     // ─── 5. INVESTIGADOR: editar con datos pre-rellenados y completar ──────
     loginUI('inv.demo01', 'Demo2025!');
 
-    cy.visit('/expedientes');
-    cy.wait(W);
-    cy.contains('Cerro Quemado').parents('tr').find('button[title="Editar"]').click();
+    cy.get('@expId').then((id) => cy.visit(`/expedientes/${id}/editar`));
     cy.url().should('include', '/editar');
     cy.wait(W);
 
