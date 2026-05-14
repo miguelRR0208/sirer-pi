@@ -5,6 +5,7 @@ import { CrearUsuarioInput } from '../application/dto/crear-usuario.dto';
 import { ModificarUsuarioInput } from '../application/dto/modificar-usuario.dto';
 import {
   UsuarioYaInactivoException,
+  UsuarioYaActivoException,
   CamposObligatoriosException,
 } from '../../../shared/exceptions/domain.exceptions';
 import { v4 as uuidv4 } from 'uuid';
@@ -55,6 +56,12 @@ export class UsuarioDomainService {
   validarBaja(usuario: Usuario): void {
     if (!usuario.activo) {
       throw new UsuarioYaInactivoException();
+    }
+  }
+
+  validarAlta(usuario: Usuario): void {
+    if (usuario.activo) {
+      throw new UsuarioYaActivoException();
     }
   }
 }

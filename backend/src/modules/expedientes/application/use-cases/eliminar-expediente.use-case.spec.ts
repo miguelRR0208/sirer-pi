@@ -31,14 +31,12 @@ describe('EliminarExpedienteUseCase', () => {
     jest.clearAllMocks();
   });
 
-  it('Admin puede eliminar cualquier expediente', async () => {
+  it('Admin NO puede eliminar expedientes', async () => {
     mockRepo.findById.mockResolvedValue(makeExpediente('En revisión', 'otro-user'));
-    mockRepo.darDeBaja.mockResolvedValue(undefined);
 
-    const result = await useCase.execute('exp-1', 'admin-1', 'Administrador');
-    expect(result.estado).toBe('Eliminado');
-    expect(result.bajaPor).toBe('admin-1');
-    expect(mockRepo.darDeBaja).toHaveBeenCalledWith('exp-1', 'admin-1');
+    await expect(
+      useCase.execute('exp-1', 'admin-1', 'Administrador'),
+    ).rejects.toThrow();
   });
 
   it('Investigador puede eliminar su propio Borrador', async () => {
@@ -66,7 +64,7 @@ describe('EliminarExpedienteUseCase', () => {
   it('lanza ExpedienteNoEncontradoException si no existe', async () => {
     mockRepo.findById.mockResolvedValue(null);
     await expect(
-      useCase.execute('bad', 'user-1', 'Administrador'),
+      useCase.execute('bad', 'user-1', 'Investigador'),
     ).rejects.toThrow(ExpedienteNoEncontradoException);
   });
 });

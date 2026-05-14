@@ -39,6 +39,12 @@ export class UsuarioYaInactivoException extends HttpException {
   }
 }
 
+export class UsuarioYaActivoException extends HttpException {
+  constructor() {
+    super({ mensaje: 'El usuario ya está activo' }, HttpStatus.CONFLICT);
+  }
+}
+
 export class ExpedienteNoEncontradoException extends HttpException {
   constructor() {
     super({ mensaje: 'Expediente no encontrado' }, HttpStatus.NOT_FOUND);

@@ -58,6 +58,10 @@ export default function NuevoRegistro() {
 
   const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 7));
   const handleAnterior = () => setPaso((p) => Math.max(p - 1, 0));
+  const handleCambiarPaso = (i: number) => {
+    if (i > 0 && !expedienteId) return;
+    setPaso(i);
+  };
 
   const handleFinalizar = () => {
     if (expedienteId) navigate(`/expedientes/${expedienteId}`);
@@ -87,7 +91,7 @@ export default function NuevoRegistro() {
       </div>
 
       <div className="card" style={{ paddingTop: 14, paddingBottom: 14 }}>
-        <Stepper pasos={PASOS} actual={paso} />
+        <Stepper pasos={PASOS} actual={paso} onCambiar={handleCambiarPaso} />
       </div>
 
       {error && (

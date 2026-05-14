@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { expedientesApi } from '../../api/expedientes';
 import Badge from '../../components/common/Badge';
 import Pagination from '../../components/common/Pagination';
+import { useAuth } from '../../hooks/useAuth';
 import type { Expediente } from '../../types';
 
 export default function ListaExpedientes() {
   const navigate = useNavigate();
+  const { usuario } = useAuth();
+  const esAdmin = usuario?.rol === 'Administrador';
   const [expedientes, setExpedientes] = useState<Expediente[]>([]);
   const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
@@ -39,10 +42,12 @@ export default function ListaExpedientes() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, flex: 1 }}>Expedientes</h1>
-        <button className="btn btn-primary" onClick={() => navigate('/expedientes/nuevo')}>
-          <span className="material-icons" style={{ fontSize: 16 }}>add</span>
-          Nuevo Registro
-        </button>
+        {!esAdmin && (
+          <button className="btn btn-primary" onClick={() => navigate('/expedientes/nuevo')}>
+            <span className="material-icons" style={{ fontSize: 16 }}>add</span>
+            Nuevo Registro
+          </button>
+        )}
       </div>
 
       <div style={{ display: 'flex', gap: 12 }}>
@@ -101,13 +106,15 @@ export default function ListaExpedientes() {
                     >
                       <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>visibility</span>
                     </button>
-                    <button
-                      className="btn-icon"
-                      title="Editar"
-                      onClick={() => navigate(`/expedientes/${exp.id}/editar`)}
-                    >
-                      <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>edit</span>
-                    </button>
+                    {!esAdmin && (
+                      <button
+                        className="btn-icon"
+                        title="Editar"
+                        onClick={() => navigate(`/expedientes/${exp.id}/editar`)}
+                      >
+                        <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>edit</span>
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

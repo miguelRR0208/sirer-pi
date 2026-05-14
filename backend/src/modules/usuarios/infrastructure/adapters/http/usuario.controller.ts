@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, Inject, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request, Inject, NotFoundException } from '@nestjs/common';
 import { CrearUsuarioUseCase } from '../../../application/use-cases/crear-usuario.use-case';
 import { ModificarUsuarioUseCase } from '../../../application/use-cases/modificar-usuario.use-case';
 import { DarDeBajaUsuarioUseCase } from '../../../application/use-cases/dar-de-baja-usuario.use-case';
+import { DarDeAltaUsuarioUseCase } from '../../../application/use-cases/dar-de-alta-usuario.use-case';
+import { EliminarUsuarioUseCase } from '../../../application/use-cases/eliminar-usuario.use-case';
 import { CrearUsuarioDto } from '../../../application/dto/crear-usuario.dto';
 import { ModificarUsuarioDto } from '../../../application/dto/modificar-usuario.dto';
 import { UsuarioRepositoryPort } from '../../../domain/ports/usuario.repository-port';
@@ -16,6 +18,8 @@ export class UsuarioController {
     private readonly crearUsuarioUseCase: CrearUsuarioUseCase,
     private readonly modificarUsuarioUseCase: ModificarUsuarioUseCase,
     private readonly darDeBajaUsuarioUseCase: DarDeBajaUsuarioUseCase,
+    private readonly darDeAltaUsuarioUseCase: DarDeAltaUsuarioUseCase,
+    private readonly eliminarUsuarioUseCase: EliminarUsuarioUseCase,
     @Inject('UsuarioRepositoryPort') private readonly usuarioRepo: UsuarioRepositoryPort,
   ) {}
 
@@ -58,5 +62,17 @@ export class UsuarioController {
   @Roles('Administrador')
   async darDeBaja(@Param('id') id: string, @Request() req) {
     return this.darDeBajaUsuarioUseCase.execute(id, req.user.id);
+  }
+
+  @Patch(':id/alta')
+  @Roles('Administrador')
+  async darDeAlta(@Param('id') id: string) {
+    return this.darDeAltaUsuarioUseCase.execute(id);
+  }
+
+  @Delete(':id')
+  @Roles('Administrador')
+  async eliminarUsuario(@Param('id') id: string) {
+    return this.eliminarUsuarioUseCase.execute(id);
   }
 }

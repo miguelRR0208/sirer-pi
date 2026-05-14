@@ -49,6 +49,9 @@ export const expedientesApi = {
     return client.post(`/expedientes/${id}/multimedia`, form).then((r) => r.data);
   },
 
+  cambiarEstado: (id: string, estado: 'Borrador') =>
+    client.patch(`/expedientes/${id}/estado`, { estado }).then((r) => r.data),
+
   cargarFichaPDF: (id: string, archivo: File) => {
     const form = new FormData();
     form.append('ficha', archivo);

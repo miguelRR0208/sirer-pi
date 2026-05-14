@@ -25,6 +25,7 @@ import { EditarElementosFisicosUseCase } from '../application/use-cases/editar-e
 import { EditarConservacionRiesgosUseCase } from '../application/use-cases/editar-conservacion-riesgos.use-case';
 import { EditarDatosTecnicosUseCase } from '../application/use-cases/editar-datos-tecnicos.use-case';
 import { EditarAvalComunitarioUseCase } from '../application/use-cases/editar-aval-comunitario.use-case';
+import { CambiarEstadoExpedienteUseCase } from '../application/use-cases/cambiar-estado-expediente.use-case';
 import { ExpedienteController } from './adapters/http/expediente.controller';
 
 @Module({
@@ -58,6 +59,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
     EditarConservacionRiesgosUseCase,
     EditarDatosTecnicosUseCase,
     EditarAvalComunitarioUseCase,
+    CambiarEstadoExpedienteUseCase,
   ],
   exports: [
     { provide: 'ExpedienteRepositoryPort', useClass: ExpedienteOrmAdapter },

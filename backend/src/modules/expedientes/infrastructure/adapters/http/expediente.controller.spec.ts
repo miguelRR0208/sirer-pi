@@ -40,6 +40,7 @@ describe('ExpedienteController', () => {
       { execute: mockConservacion }  as any,
       { execute: mockDatosTecnicos } as any,
       { execute: mockAval }          as any,
+      { execute: jest.fn() }         as any,
     );
     jest.clearAllMocks();
   });
@@ -256,23 +257,19 @@ describe('ExpedienteController', () => {
 
   // ─── CU-12: Eliminar expediente (baja lógica) ─────────────────────────────
   describe('CU-12 — Eliminar expediente (baja lógica)', () => {
-    it('actores autorizados: Administrador e Investigador', () => {
+    it('actor autorizado: solo Investigador', () => {
       const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
-      expect(roles).toContain('Administrador');
-      expect(roles).toContain('Investigador');
+      expect(roles).toEqual(['Investigador']);
+    });
+
+    it('Administrador no puede eliminar expedientes', () => {
+      const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
+      expect(roles).not.toContain('Administrador');
     });
 
     it('AutoridadIndigena no puede eliminar expedientes', () => {
       const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
       expect(roles).not.toContain('AutoridadIndigena');
-    });
-
-    it('Administrador puede dar de baja cualquier expediente', async () => {
-      mockEliminar.mockResolvedValue(undefined);
-
-      await ctrl.eliminarExpediente('exp-1', reqAdmin);
-
-      expect(mockEliminar).toHaveBeenCalledWith('exp-1', 'adm-1', 'Administrador');
     });
 
     it('Investigador puede dar de baja sus propios borradores', async () => {

@@ -1,5 +1,5 @@
 // CU-12 — Eliminar expediente (baja lógica)
-// Actor: Administrador (cualquier expediente) / Investigador (solo sus borradores)
+// Actor: solo el Investigador que creó el expediente puede eliminarlo
 describe('CU-12 — Eliminar expediente (baja lógica)', () => {
   context('Como Administrador', () => {
     beforeEach(() => {
@@ -11,15 +11,14 @@ describe('CU-12 — Eliminar expediente (baja lógica)', () => {
       cy.get('table').should('exist');
     });
 
-    it('puede ver el detalle de un expediente antes de eliminar', () => {
+    it('puede ver el detalle de un expediente', () => {
       cy.get('button[title="Ver detalle"]').first().click();
       cy.url().should('match', /\/expedientes\/.+/);
     });
 
-    it('puede eliminar un expediente (baja lógica) desde el detalle', () => {
+    it('no ve el botón Eliminar en el detalle', () => {
       cy.get('button[title="Ver detalle"]').first().click();
-      // Verifica que existe botón de eliminar para Admin
-      cy.contains('Eliminar').should('exist');
+      cy.contains('button', 'Eliminar').should('not.exist');
     });
   });
 
@@ -32,7 +31,7 @@ describe('CU-12 — Eliminar expediente (baja lógica)', () => {
     it('puede eliminar sus propios borradores', () => {
       cy.get('button[title="Ver detalle"]').first().click();
       cy.contains('Borrador').should('be.visible');
-      cy.contains('Eliminar').should('exist');
+      cy.contains('button', 'Eliminar').should('exist');
     });
   });
 });

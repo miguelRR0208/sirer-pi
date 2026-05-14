@@ -19,6 +19,12 @@ export const usuariosApi = {
   darDeBaja: (id: string) =>
     client.patch(`/usuarios/${id}/baja`).then((r) => r.data),
 
+  darDeAlta: (id: string) =>
+    client.patch(`/usuarios/${id}/alta`).then((r) => r.data),
+
+  eliminar: (id: string) =>
+    client.delete(`/usuarios/${id}`).then((r) => r.data),
+
   perfil: () =>
     client.get<Usuario>('/usuarios/perfil').then((r) => r.data),
 };

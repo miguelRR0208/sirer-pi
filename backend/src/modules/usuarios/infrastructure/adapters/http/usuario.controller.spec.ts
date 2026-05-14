@@ -16,13 +16,17 @@ describe('UsuarioController', () => {
   const mockCrear = jest.fn();
   const mockModificar = jest.fn();
   const mockBaja = jest.fn();
+  const mockAlta = jest.fn();
+  const mockEliminar = jest.fn();
   const mockRepo = { findAll: jest.fn(), findById: jest.fn() };
 
   beforeEach(() => {
     controller = new UsuarioController(
-      { execute: mockCrear } as any,
+      { execute: mockCrear }    as any,
       { execute: mockModificar } as any,
-      { execute: mockBaja } as any,
+      { execute: mockBaja }     as any,
+      { execute: mockAlta }     as any,
+      { execute: mockEliminar } as any,
       mockRepo as any,
     );
     jest.clearAllMocks();
@@ -111,6 +115,42 @@ describe('UsuarioController', () => {
       await controller.darDeBaja('u-2', reqAdmin);
 
       expect(mockBaja).toHaveBeenCalledWith('u-2', 'admin-1');
+    });
+  });
+
+  // ─── Dar de alta usuario ──────────────────────────────────────────────────
+  describe('Dar de alta usuario', () => {
+    it('solo Administrador está autorizado', () => {
+      const roles = rolesOf(UsuarioController.prototype.darDeAlta);
+      expect(roles).toContain('Administrador');
+      expect(roles).not.toContain('Investigador');
+    });
+
+    it('llama al use case con el id del usuario', async () => {
+      mockAlta.mockResolvedValue({ id: 'u-3', activo: true });
+
+      const result = await controller.darDeAlta('u-3');
+
+      expect(result.activo).toBe(true);
+      expect(mockAlta).toHaveBeenCalledWith('u-3');
+    });
+  });
+
+  // ─── Eliminar usuario ─────────────────────────────────────────────────────
+  describe('Eliminar usuario', () => {
+    it('solo Administrador está autorizado', () => {
+      const roles = rolesOf(UsuarioController.prototype.eliminarUsuario);
+      expect(roles).toContain('Administrador');
+      expect(roles).not.toContain('Investigador');
+    });
+
+    it('llama al use case con el id del usuario', async () => {
+      mockEliminar.mockResolvedValue({ id: 'u-4', eliminado: true });
+
+      const result = await controller.eliminarUsuario('u-4');
+
+      expect(result.eliminado).toBe(true);
+      expect(mockEliminar).toHaveBeenCalledWith('u-4');
     });
   });
 

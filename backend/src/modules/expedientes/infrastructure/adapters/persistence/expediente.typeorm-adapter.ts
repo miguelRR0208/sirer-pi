@@ -113,6 +113,12 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     });
   }
 
+  async cambiarEstado(id: string, estado: string): Promise<Expediente> {
+    await this.repo.update({ id }, { estado: estado as any, fechaUltimaModificacion: new Date() });
+    const updated = await this.repo.findOne({ where: { id } });
+    return this.toEntity(updated!);
+  }
+
   async guardarHistoriaOral(
     expedienteId: string,
     historia: string | undefined,

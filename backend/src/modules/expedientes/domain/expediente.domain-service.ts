@@ -79,7 +79,6 @@ export class ExpedienteDomainService {
   }
 
   validarPermisoBaja(exp: Expediente, usuarioId: string, rol: string): void {
-    if (rol === 'Administrador') return;
     if (rol === 'Investigador' && exp.estado === 'Borrador' && exp.investigadorId === usuarioId) return;
     throw new AccesoDenegadoException();
   }

@@ -24,8 +24,20 @@ export default function GestionUsuarios() {
   useEffect(() => { cargarUsuarios(); }, []);
 
   const handleDarDeBaja = async (id: string) => {
-    if (!window.confirm('¿Confirmas dar de baja a este usuario? Esta acción es irreversible.')) return;
+    if (!window.confirm('¿Confirmas dar de baja a este usuario?')) return;
     await usuariosApi.darDeBaja(id).catch(() => null);
+    cargarUsuarios();
+  };
+
+  const handleDarDeAlta = async (id: string) => {
+    if (!window.confirm('¿Confirmas reactivar a este usuario?')) return;
+    await usuariosApi.darDeAlta(id).catch(() => null);
+    cargarUsuarios();
+  };
+
+  const handleEliminar = async (id: string, nombre: string) => {
+    if (!window.confirm(`¿Eliminar permanentemente a "${nombre}"? Esta acción no se puede deshacer.`)) return;
+    await usuariosApi.eliminar(id).catch(() => null);
     cargarUsuarios();
   };
 
@@ -97,14 +109,29 @@ export default function GestionUsuarios() {
                       <button className="btn-icon" title="Editar" onClick={() => navigate(`/usuarios/${u.id}/editar`)}>
                         <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>edit</span>
                       </button>
+                      {u.activo ? (
+                        <button
+                          className="btn-icon"
+                          title="Dar de baja"
+                          onClick={() => handleDarDeBaja(u.id)}
+                        >
+                          <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>person_off</span>
+                        </button>
+                      ) : (
+                        <button
+                          className="btn-icon"
+                          title="Dar de alta"
+                          onClick={() => handleDarDeAlta(u.id)}
+                        >
+                          <span className="material-icons" style={{ fontSize: 16, color: '#16A34A' }}>person</span>
+                        </button>
+                      )}
                       <button
                         className="btn-icon"
-                        title="Dar de baja"
-                        disabled={!u.activo}
-                        onClick={() => handleDarDeBaja(u.id)}
-                        style={{ opacity: u.activo ? 1 : 0.35, cursor: u.activo ? 'pointer' : 'not-allowed' }}
+                        title="Eliminar usuario"
+                        onClick={() => handleEliminar(u.id, u.nombreCompleto)}
                       >
-                        <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-text-secondary)' }}>person_off</span>
+                        <span className="material-icons" style={{ fontSize: 16, color: '#DC2626' }}>delete</span>
                       </button>
                     </div>
                   </td>

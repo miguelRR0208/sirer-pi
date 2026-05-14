@@ -6,4 +6,6 @@ export interface UsuarioRepositoryPort {
   findAll(): Promise<Usuario[]>;
   save(usuario: Usuario): Promise<Usuario>;
   darDeBaja(id: string, adminId: string): Promise<void>;
+  darDeAlta(id: string): Promise<void>;
+  delete(id: string): Promise<void>;
 }

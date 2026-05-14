@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { expedientesApi } from '../../api/expedientes';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
+import { useAuth } from '../../hooks/useAuth';
 import type { Expediente } from '../../types';
 
 const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Multimedia', 'Técnicos / Aval'];
@@ -29,21 +30,40 @@ function BannerProximaIteracion({ cu, descripcion }: { cu: string; descripcion: 
 export default function DetalleExpediente() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { usuario } = useAuth();
+  const esAdmin = usuario?.rol === 'Administrador';
+
   const [expediente, setExpediente] = useState<Expediente | null>(null);
   const [tabActiva, setTabActiva] = useState(0);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     expedientesApi.obtener(id).then(setExpediente).catch(() => navigate('/expedientes'));
   }, [id]);
 
+  const esCreadorActual = !esAdmin && expediente?.investigadorId === usuario?.id;
+
   const handleEliminar = async () => {
     if (!id) return;
     setEliminando(true);
     await expedientesApi.eliminar(id).catch(() => null);
     navigate('/expedientes');
+  };
+
+  const handleRegresarBorrador = async () => {
+    if (!id) return;
+    setCambiandoEstado(true);
+    try {
+      const actualizado = await expedientesApi.cambiarEstado(id, 'Borrador');
+      setExpediente(actualizado as Expediente);
+    } catch {
+      // error silencioso — el backend ya valida
+    } finally {
+      setCambiandoEstado(false);
+    }
   };
 
   if (!expediente) {
@@ -59,20 +79,24 @@ export default function DetalleExpediente() {
         <h1 style={{ fontSize: 20, fontWeight: 700, flex: 1 }}>{expediente.nombreLugar}</h1>
         <Badge estado={expediente.estado} />
         <div style={{ flex: 1 }} />
-        <button
-          className="btn btn-secondary"
-          onClick={() => navigate(`/expedientes/${id}/editar`)}
-        >
-          <span className="material-icons" style={{ fontSize: 14 }}>edit</span>
-          Editar
-        </button>
-        <button
-          className="btn btn-danger"
-          onClick={() => setConfirmarEliminar(true)}
-        >
-          <span className="material-icons" style={{ fontSize: 14 }}>delete</span>
-          Eliminar
-        </button>
+        {!esAdmin && (
+          <button
+            className="btn btn-secondary"
+            onClick={() => navigate(`/expedientes/${id}/editar`)}
+          >
+            <span className="material-icons" style={{ fontSize: 14 }}>edit</span>
+            Editar
+          </button>
+        )}
+        {esCreadorActual && (
+          <button
+            className="btn btn-danger"
+            onClick={() => setConfirmarEliminar(true)}
+          >
+            <span className="material-icons" style={{ fontSize: 14 }}>delete</span>
+            Eliminar
+          </button>
+        )}
       </div>
 
       <div className="tabs">
@@ -122,6 +146,18 @@ export default function DetalleExpediente() {
       </div>
 
       <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+        {esAdmin && expediente.estado === 'Completo' && (
+          <button
+            className="btn btn-secondary"
+            onClick={handleRegresarBorrador}
+            disabled={cambiandoEstado}
+            title="Regresar el expediente a estado Borrador"
+          >
+            {cambiandoEstado ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null}
+            <span className="material-icons" style={{ fontSize: 14 }}>undo</span>
+            Regresar a Borrador
+          </button>
+        )}
         <button
           className="btn btn-secondary"
           disabled

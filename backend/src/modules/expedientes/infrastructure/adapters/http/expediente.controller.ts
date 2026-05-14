@@ -15,6 +15,7 @@ import { EditarElementosFisicosUseCase } from '../../../application/use-cases/ed
 import { EditarConservacionRiesgosUseCase } from '../../../application/use-cases/editar-conservacion-riesgos.use-case';
 import { EditarDatosTecnicosUseCase } from '../../../application/use-cases/editar-datos-tecnicos.use-case';
 import { EditarAvalComunitarioUseCase } from '../../../application/use-cases/editar-aval-comunitario.use-case';
+import { CambiarEstadoExpedienteUseCase } from '../../../application/use-cases/cambiar-estado-expediente.use-case';
 import { CrearExpedienteDto } from '../../../application/dto/crear-expediente.dto';
 import { EditarDatosGeneralesDto } from '../../../application/dto/editar-datos-generales.dto';
 import { BusquedaExpedienteQueryDto } from '../../../application/dto/busqueda-expediente.dto';
@@ -25,6 +26,12 @@ import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-te
 import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
 import { FuncionalidadNoDisponibleException } from '../../../../../shared/exceptions/domain.exceptions';
+import { IsIn } from 'class-validator';
+
+class CambiarEstadoDto {
+  @IsIn(['Borrador'])
+  estado: string;
+}
 
 @Controller('expedientes')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -40,6 +47,7 @@ export class ExpedienteController {
     private readonly editarConservacionRiesgosUseCase: EditarConservacionRiesgosUseCase,
     private readonly editarDatosTecnicosUseCase: EditarDatosTecnicosUseCase,
     private readonly editarAvalComunitarioUseCase: EditarAvalComunitarioUseCase,
+    private readonly cambiarEstadoExpedienteUseCase: CambiarEstadoExpedienteUseCase,
   ) {}
 
   @Post()
@@ -84,9 +92,18 @@ export class ExpedienteController {
   }
 
   @Delete(':id')
-  @Roles('Administrador', 'Investigador')
+  @Roles('Investigador')
   eliminarExpediente(@Param('id') id: string, @Request() req: any) {
     return this.eliminarExpedienteUseCase.execute(id, req.user.id, req.user.rol);
+  }
+
+  @Patch(':id/estado')
+  @Roles('Administrador')
+  cambiarEstado(
+    @Param('id') id: string,
+    @Body() dto: CambiarEstadoDto,
+  ) {
+    return this.cambiarEstadoExpedienteUseCase.execute(id, dto.estado);
   }
 
   @Patch(':id/historia-oral')

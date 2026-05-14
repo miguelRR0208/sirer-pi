@@ -41,6 +41,18 @@ export class UsuarioOrmAdapter implements UsuarioRepositoryPort {
     });
   }
 
+  async darDeAlta(id: string): Promise<void> {
+    await this.repo.update(id, {
+      activo: true,
+      bajaPor: null,
+      fechaBaja: null,
+    });
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.repo.delete(id);
+  }
+
   private toEntity(orm: UsuarioOrmEntity): Usuario {
     const u = new Usuario();
     Object.assign(u, orm);
