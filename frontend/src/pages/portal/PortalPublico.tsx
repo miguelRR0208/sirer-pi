@@ -30,7 +30,7 @@ export default function PortalPublico() {
 
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <header className="portal-header">
-          <span className="portal-brand">SIRE-PI</span>
+          <span className="portal-brand">SIRER-PI</span>
           <div style={{ flex: 1 }} />
           <nav className="portal-nav">
             <a onClick={() => navigate('/portal')}>Inicio</a>

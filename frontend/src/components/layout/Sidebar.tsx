@@ -28,7 +28,7 @@ export default function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <span>SIRE-PI</span>
+        <span>SIRER-PI</span>
       </div>
       <nav className="sidebar-nav">
         {items.map((item) => (

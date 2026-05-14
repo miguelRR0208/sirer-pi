@@ -42,7 +42,7 @@ export default function Login() {
           <div style={{ color: '#D1D5DB', fontSize: 12, fontWeight: 500, marginBottom: 4 }}>
             Instituto Nacional de Antropología e Historia
           </div>
-          <div style={{ color: '#fff', fontSize: 22, fontWeight: 700 }}>SIRE-PI</div>
+          <div style={{ color: '#fff', fontSize: 22, fontWeight: 700 }}>SIRER-PI</div>
           <div style={{ color: '#9CA3AF', fontSize: 12, marginTop: 8, lineHeight: 1.5 }}>
             Sistema de Registro de Rutas,<br />Sitios y Lugares Sagrados
           </div>
