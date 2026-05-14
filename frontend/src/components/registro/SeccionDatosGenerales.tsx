@@ -1,8 +1,21 @@
 import { useState, FormEvent } from 'react';
 
+interface InitialDatosGenerales {
+  puebloOriginario?: string;
+  nucleoAgrario?: string;
+  comunidad?: string;
+  numeroLevantamiento?: string;
+  tipoEspacio?: string;
+  fechaLevantamiento?: string;
+  nombreLugar?: string;
+  alias?: string;
+  comoSeLlega?: string;
+}
+
 interface Props {
   onGuardar: (datos: object) => Promise<void>;
   onGuardarBorrador?: (datos: object) => void;
+  initialData?: InitialDatosGenerales;
 }
 
 const TIPOS_ESPACIO = [
@@ -10,17 +23,22 @@ const TIPOS_ESPACIO = [
   'Ruta Sagrada', 'Patio familiar', 'Casa de reunión', 'Capilla', 'Teyupani', 'Otro',
 ];
 
-export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador }: Props) {
+function toDateStr(val?: string | null): string {
+  if (!val) return '';
+  return String(val).split('T')[0];
+}
+
+export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, initialData }: Props) {
   const [form, setForm] = useState({
-    puebloOriginario: '',
-    nucleoAgrario: '',
-    comunidad: '',
-    numeroLevantamiento: '',
-    tipoEspacio: '',
-    fechaLevantamiento: '',
-    nombreLugar: '',
-    alias: '',
-    comoSeLlega: '',
+    puebloOriginario: initialData?.puebloOriginario ?? '',
+    nucleoAgrario: initialData?.nucleoAgrario ?? '',
+    comunidad: initialData?.comunidad ?? '',
+    numeroLevantamiento: initialData?.numeroLevantamiento ?? '',
+    tipoEspacio: initialData?.tipoEspacio ?? '',
+    fechaLevantamiento: toDateStr(initialData?.fechaLevantamiento),
+    nombreLugar: initialData?.nombreLugar ?? '',
+    alias: initialData?.alias ?? '',
+    comoSeLlega: initialData?.comoSeLlega ?? '',
   });
   const [guardando, setGuardando] = useState(false);
 

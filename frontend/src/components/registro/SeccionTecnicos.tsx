@@ -1,25 +1,46 @@
 import { useState, FormEvent } from 'react';
 import { expedientesApi } from '../../api/expedientes';
 
+interface InitialDatosTecnicos {
+  fechaLevantamiento?: string | Date;
+  horaInicio?: string;
+  horaFin?: string;
+  numeroFotografias?: number | null;
+  numeroGrabaciones?: number | null;
+  duracionTotalGrabaciones?: string | null;
+  integrantesEquipo?: string[];
+  comentariosFinales?: string | null;
+}
+
+interface InitialAval {
+  autoridad?: string;
+}
+
 interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
+  initialData?: { datosTecnicos?: InitialDatosTecnicos; aval?: InitialAval };
 }
 
-export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior }: Props) {
+function toDateStr(val?: string | Date | null): string {
+  if (!val) return '';
+  if (val instanceof Date) return val.toISOString().split('T')[0];
+  return String(val).split('T')[0];
+}
+
+export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
+  const dt = initialData?.datosTecnicos;
   const [form, setForm] = useState({
-    fechaLevantamiento: '',
-    horaInicio: '',
-    horaFin: '',
-    numeroFotografias: '',
-    numeroGrabaciones: '',
-    equipo: '',
-    duracion: '',
-    georreferenciaTipo: '',
-    integrantes: '',
-    comentariosFinales: '',
-    nombreAutoridad: '',
+    fechaLevantamiento: toDateStr(dt?.fechaLevantamiento),
+    horaInicio: dt?.horaInicio ?? '',
+    horaFin: dt?.horaFin ?? '',
+    numeroFotografias: dt?.numeroFotografias != null ? String(dt.numeroFotografias) : '',
+    numeroGrabaciones: dt?.numeroGrabaciones != null ? String(dt.numeroGrabaciones) : '',
+    duracion: dt?.duracionTotalGrabaciones ?? '',
+    integrantes: dt?.integrantesEquipo?.join(', ') ?? '',
+    comentariosFinales: dt?.comentariosFinales ?? '',
+    nombreAutoridad: initialData?.aval?.autoridad ?? '',
   });
   const [guardando, setGuardando] = useState(false);
 
@@ -28,7 +49,27 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    await expedientesApi.editarDatosTecnicos(expedienteId, form).catch(() => null);
+
+    await expedientesApi.editarDatosTecnicos(expedienteId, {
+      ...(form.fechaLevantamiento && { fechaLevantamiento: form.fechaLevantamiento }),
+      ...(form.horaInicio && { horaInicio: form.horaInicio }),
+      ...(form.horaFin && { horaFin: form.horaFin }),
+      ...(form.numeroFotografias && { numeroFotografias: Number(form.numeroFotografias) }),
+      ...(form.numeroGrabaciones && { numeroGrabaciones: Number(form.numeroGrabaciones) }),
+      ...(form.duracion && { duracionTotalGrabaciones: form.duracion }),
+      integrantesEquipo: form.integrantes
+        ? form.integrantes.split(',').map((s) => s.trim()).filter(Boolean)
+        : [],
+      ...(form.comentariosFinales && { comentariosFinales: form.comentariosFinales }),
+    }).catch(() => null);
+
+    if (form.nombreAutoridad) {
+      await expedientesApi.editarAval(expedienteId, {
+        autoridad: form.nombreAutoridad,
+        participantes: [],
+      }).catch(() => null);
+    }
+
     setGuardando(false);
     onSiguiente();
   };
@@ -63,23 +104,13 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior 
             <input className="input" type="number" value={form.numeroGrabaciones} onChange={(e) => set('numeroGrabaciones', e.target.value)} />
           </div>
           <div className="field">
-            <label>Equipo utilizado</label>
-            <input className="input" value={form.equipo} onChange={(e) => set('equipo', e.target.value)} />
-          </div>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
-          <div className="field">
-            <label>Duración (horas)</label>
+            <label>Duración total (hrs)</label>
             <input className="input" value={form.duracion} onChange={(e) => set('duracion', e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Tipo de Georreferencia</label>
-            <input className="input" value={form.georreferenciaTipo} onChange={(e) => set('georreferenciaTipo', e.target.value)} />
           </div>
         </div>
         <div className="field" style={{ marginTop: 12 }}>
           <label>Integrantes del equipo de levantamiento</label>
-          <textarea className="textarea" style={{ minHeight: 60 }} value={form.integrantes} onChange={(e) => set('integrantes', e.target.value)} />
+          <textarea className="textarea" style={{ minHeight: 60 }} placeholder="Separados por coma" value={form.integrantes} onChange={(e) => set('integrantes', e.target.value)} />
         </div>
         <div className="field" style={{ marginTop: 12 }}>
           <label>Comentarios finales</label>

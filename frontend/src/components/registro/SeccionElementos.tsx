@@ -14,12 +14,28 @@ interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
+  initialData?: Elemento[];
 }
 
 const ELEMENTO_VACIO: Elemento = { tipo: '', forma: '', ancestrosBiblioteca: '', descripcionUso: '', caracteristicas: '', medidasLongAlt: '' };
 
-export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior }: Props) {
-  const [elementos, setElementos] = useState<Elemento[]>([{ ...ELEMENTO_VACIO }]);
+function toFormElemento(raw: any): Elemento {
+  return {
+    tipo: raw.tipo ?? '',
+    forma: raw.forma ?? '',
+    ancestrosBiblioteca: raw.ancestrosBiblioteca ?? raw.ancestros_biblioteca ?? '',
+    descripcionUso: raw.descripcionUso ?? raw.descripcion_uso ?? '',
+    caracteristicas: raw.caracteristicas ?? '',
+    medidasLongAlt: raw.medidasLongAlt ?? raw.medidas_long_alt ?? '',
+  };
+}
+
+export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
+  const [elementos, setElementos] = useState<Elemento[]>(
+    initialData && initialData.length > 0
+      ? initialData.map(toFormElemento)
+      : [{ ...ELEMENTO_VACIO }],
+  );
   const [guardando, setGuardando] = useState(false);
 
   const agregar = () => setElementos((e) => [...e, { ...ELEMENTO_VACIO }]);

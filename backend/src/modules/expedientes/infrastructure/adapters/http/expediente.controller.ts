@@ -16,6 +16,7 @@ import { EditarConservacionRiesgosUseCase } from '../../../application/use-cases
 import { EditarDatosTecnicosUseCase } from '../../../application/use-cases/editar-datos-tecnicos.use-case';
 import { EditarAvalComunitarioUseCase } from '../../../application/use-cases/editar-aval-comunitario.use-case';
 import { CambiarEstadoExpedienteUseCase } from '../../../application/use-cases/cambiar-estado-expediente.use-case';
+import { ObtenerSeccionesExpedienteUseCase } from '../../../application/use-cases/obtener-secciones-expediente.use-case';
 import { CrearExpedienteDto } from '../../../application/dto/crear-expediente.dto';
 import { EditarDatosGeneralesDto } from '../../../application/dto/editar-datos-generales.dto';
 import { BusquedaExpedienteQueryDto } from '../../../application/dto/busqueda-expediente.dto';
@@ -48,6 +49,7 @@ export class ExpedienteController {
     private readonly editarDatosTecnicosUseCase: EditarDatosTecnicosUseCase,
     private readonly editarAvalComunitarioUseCase: EditarAvalComunitarioUseCase,
     private readonly cambiarEstadoExpedienteUseCase: CambiarEstadoExpedienteUseCase,
+    private readonly obtenerSeccionesExpedienteUseCase: ObtenerSeccionesExpedienteUseCase,
   ) {}
 
   @Post()
@@ -69,6 +71,12 @@ export class ExpedienteController {
   @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   getExpediente(@Param('id') id: string, @Request() req: any) {
     return this.buscarExpedientesUseCase.getById(id, req.user.id, req.user.rol);
+  }
+
+  @Get(':id/secciones')
+  @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
+  obtenerSecciones(@Param('id') id: string) {
+    return this.obtenerSeccionesExpedienteUseCase.execute(id);
   }
 
   @Patch(':id/datos-generales')

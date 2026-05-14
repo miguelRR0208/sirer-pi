@@ -22,20 +22,20 @@ export class EditarDatosTecnicosUseCase {
     if (!expediente) throw new ExpedienteNoEncontradoException();
 
     this.domainService.validarEditable(expediente);
-    this.domainService.validarDatosTecnicos(input);
 
+    const existing = await this.datosTecnicosRepo.findByExpedienteId(expedienteId);
     const datos = new DatosTecnicos();
-    datos.id = uuidv4();
+    datos.id = existing?.id ?? uuidv4();
     datos.expedienteId = expedienteId;
-    datos.fechaLevantamiento = input.fechaLevantamiento;
-    datos.horaInicio = input.horaInicio;
-    datos.horaFin = input.horaFin;
-    datos.numeroFotografias = input.numeroFotografias ?? null;
-    datos.numeroGrabaciones = input.numeroGrabaciones ?? null;
-    datos.duracionTotalGrabaciones = input.duracionTotalGrabaciones ?? null;
-    datos.numeroGeorreferencias = input.numeroGeorreferencias ?? null;
-    datos.integrantesEquipo = input.integrantesEquipo;
-    datos.comentariosFinales = input.comentariosFinales ?? null;
+    datos.fechaLevantamiento = input.fechaLevantamiento ?? existing?.fechaLevantamiento ?? null;
+    datos.horaInicio = input.horaInicio ?? existing?.horaInicio ?? '';
+    datos.horaFin = input.horaFin ?? existing?.horaFin ?? '';
+    datos.numeroFotografias = input.numeroFotografias ?? existing?.numeroFotografias ?? null;
+    datos.numeroGrabaciones = input.numeroGrabaciones ?? existing?.numeroGrabaciones ?? null;
+    datos.duracionTotalGrabaciones = input.duracionTotalGrabaciones ?? existing?.duracionTotalGrabaciones ?? null;
+    datos.numeroGeorreferencias = input.numeroGeorreferencias ?? existing?.numeroGeorreferencias ?? null;
+    datos.integrantesEquipo = input.integrantesEquipo ?? existing?.integrantesEquipo ?? [];
+    datos.comentariosFinales = input.comentariosFinales ?? existing?.comentariosFinales ?? null;
     datos.fechaActualizacion = new Date();
 
     await this.datosTecnicosRepo.upsert(expedienteId, datos);

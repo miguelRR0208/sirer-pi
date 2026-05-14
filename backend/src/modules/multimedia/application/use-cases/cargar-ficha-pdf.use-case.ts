@@ -45,6 +45,10 @@ export class CargarFichaPDFUseCase {
     await this.expedienteRepo.actualizarIndicadorFicha(expedienteId, true);
     const habilitaCompleto = await this.expedienteRepo.verificarCompletitud(expedienteId);
 
+    if (habilitaCompleto) {
+      await this.expedienteRepo.cambiarEstado(expedienteId, 'Completo');
+    }
+
     return { expedienteId, fichaFisicaCargada: true, habilitaCompleto };
   }
 }

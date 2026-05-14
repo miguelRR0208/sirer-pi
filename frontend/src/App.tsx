@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import ListaExpedientes from './pages/expedientes/ListaExpedientes';
 import DetalleExpediente from './pages/expedientes/DetalleExpediente';
 import NuevoRegistro from './pages/expedientes/NuevoRegistro';
+import EditarExpediente from './pages/expedientes/EditarExpediente';
 import PortalPublico from './pages/portal/PortalPublico';
 import DetallePublico from './pages/portal/DetallePublico';
 import CatalogoPublico from './pages/portal/CatalogoPublico';
@@ -55,7 +56,7 @@ function AppRoutes() {
         <Route path="expedientes" element={<ListaExpedientes />} />
         <Route path="expedientes/nuevo" element={<NuevoRegistro />} />
         <Route path="expedientes/:id" element={<DetalleExpediente />} />
-        <Route path="expedientes/:id/editar" element={<NuevoRegistro />} />
+        <Route path="expedientes/:id/editar" element={<EditarExpediente />} />
         <Route path="expedientes/:id/visibilidad" element={
           <SoloAdmin><ClasificarVisibilidad /></SoloAdmin>
         } />

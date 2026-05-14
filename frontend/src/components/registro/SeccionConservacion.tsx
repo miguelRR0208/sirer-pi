@@ -5,14 +5,15 @@ interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
+  initialData?: { danosHumanos?: string; danosNaturales?: string; riesgosHumanos?: string; riesgosNaturales?: string };
 }
 
-export default function SeccionConservacion({ expedienteId, onSiguiente, onAnterior }: Props) {
+export default function SeccionConservacion({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
   const [form, setForm] = useState({
-    danosHumanos: '',
-    danosNaturales: '',
-    riesgosHumanos: '',
-    riesgosNaturales: '',
+    danosHumanos: initialData?.danosHumanos ?? '',
+    danosNaturales: initialData?.danosNaturales ?? '',
+    riesgosHumanos: initialData?.riesgosHumanos ?? '',
+    riesgosNaturales: initialData?.riesgosNaturales ?? '',
   });
   const [guardando, setGuardando] = useState(false);
 

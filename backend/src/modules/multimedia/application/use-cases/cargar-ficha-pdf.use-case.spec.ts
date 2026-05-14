@@ -17,6 +17,7 @@ const mockExpedienteRepo = {
   findById: jest.fn(),
   actualizarIndicadorFicha: jest.fn(),
   verificarCompletitud: jest.fn(),
+  cambiarEstado: jest.fn(),
 };
 
 const pdfFile = {
@@ -41,6 +42,7 @@ describe('CargarFichaPDFUseCase', () => {
     mockMultimediaRepo.saveFichaPDF.mockResolvedValue({ id: 'arch-1' });
     mockExpedienteRepo.actualizarIndicadorFicha.mockResolvedValue(undefined);
     mockExpedienteRepo.verificarCompletitud.mockResolvedValue(true);
+    mockExpedienteRepo.cambiarEstado.mockResolvedValue({ id: 'exp-1', estado: 'Completo' });
 
     const result = await useCase.execute('exp-1', pdfFile, 'user-1');
     expect(result.fichaFisicaCargada).toBe(true);

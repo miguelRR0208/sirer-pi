@@ -16,6 +16,7 @@ function buildController(): ExpedienteController {
     { execute: noop } as any,
     { execute: noop } as any,
     { execute: noop } as any,
+    { execute: noop } as any,
   );
 }
 

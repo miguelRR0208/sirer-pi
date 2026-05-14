@@ -41,6 +41,7 @@ describe('ExpedienteController', () => {
       { execute: mockDatosTecnicos } as any,
       { execute: mockAval }          as any,
       { execute: jest.fn() }         as any,
+      { execute: jest.fn() }         as any,
     );
     jest.clearAllMocks();
   });

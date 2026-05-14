@@ -5,16 +5,17 @@ interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
+  initialData?: { historiaRelatos?: string };
 }
 
-export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnterior }: Props) {
-  const [narracion, setNarracion] = useState('');
+export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
+  const [historiaRelatos, setHistoriaRelatos] = useState(initialData?.historiaRelatos ?? '');
   const [guardando, setGuardando] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    await expedientesApi.editarHistoriaOral(expedienteId, { narracion }).catch(() => null);
+    await expedientesApi.editarHistoriaOral(expedienteId, { historiaRelatos }).catch(() => null);
     setGuardando(false);
     onSiguiente();
   };
@@ -29,8 +30,8 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
           className="textarea"
           style={{ minHeight: 160 }}
           placeholder="Describe la historia oral del lugar sagrado..."
-          value={narracion}
-          onChange={(e) => setNarracion(e.target.value)}
+          value={historiaRelatos}
+          onChange={(e) => setHistoriaRelatos(e.target.value)}
         />
       </div>
 

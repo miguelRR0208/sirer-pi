@@ -52,6 +52,9 @@ export const expedientesApi = {
   cambiarEstado: (id: string, estado: 'Borrador') =>
     client.patch(`/expedientes/${id}/estado`, { estado }).then((r) => r.data),
 
+  obtenerSecciones: (id: string) =>
+    client.get(`/expedientes/${id}/secciones`).then((r) => r.data),
+
   cargarFichaPDF: (id: string, archivo: File) => {
     const form = new FormData();
     form.append('ficha', archivo);

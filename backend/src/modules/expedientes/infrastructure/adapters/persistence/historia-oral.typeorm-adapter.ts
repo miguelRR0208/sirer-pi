@@ -12,6 +12,10 @@ export class HistoriaOralAdapter {
     private readonly repo: Repository<HistoriaOralOrmEntity>,
   ) {}
 
+  async findByExpedienteId(expedienteId: string): Promise<HistoriaOralOrmEntity | null> {
+    return (await this.repo.findOne({ where: { expedienteId } })) ?? null;
+  }
+
   async guardarHistoriaOral(
     expedienteId: string,
     historia: string | undefined,

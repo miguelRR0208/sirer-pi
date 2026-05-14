@@ -1,9 +1,9 @@
 import { EditarDatosTecnicosUseCase } from './editar-datos-tecnicos.use-case';
 import { ExpedienteDomainService } from '../../domain/expediente.domain-service';
 import { Expediente } from '../../domain/entities/expediente.entity';
-import { ExpedienteNoEncontradoException, CamposObligatoriosException } from '../../../../shared/exceptions/domain.exceptions';
+import { ExpedienteNoEncontradoException } from '../../../../shared/exceptions/domain.exceptions';
 
-const mockDatosTecnicosRepo = { upsert: jest.fn() };
+const mockDatosTecnicosRepo = { upsert: jest.fn(), findByExpedienteId: jest.fn() };
 const mockExpedienteRepo = {
   findById: jest.fn(),
   verificarCompletitud: jest.fn(),
@@ -44,6 +44,7 @@ describe('EditarDatosTecnicosUseCase', () => {
 
   it('guarda datos técnicos válidos y retorna expedienteId y fichaFisicaCargada', async () => {
     mockExpedienteRepo.findById.mockResolvedValue(expedienteBorrador());
+    mockDatosTecnicosRepo.findByExpedienteId.mockResolvedValue(null);
     mockDatosTecnicosRepo.upsert.mockResolvedValue(undefined);
     mockExpedienteRepo.verificarCompletitud.mockResolvedValue(false);
 
@@ -60,11 +61,13 @@ describe('EditarDatosTecnicosUseCase', () => {
     await expect(useCase.execute('no-existe', inputValido())).rejects.toThrow(ExpedienteNoEncontradoException);
   });
 
-  it('lanza CamposObligatoriosException si falta fechaLevantamiento', async () => {
+  it('acepta fechaLevantamiento nula y usa el valor existente', async () => {
     mockExpedienteRepo.findById.mockResolvedValue(expedienteBorrador());
+    mockDatosTecnicosRepo.findByExpedienteId.mockResolvedValue(null);
+    mockDatosTecnicosRepo.upsert.mockResolvedValue(undefined);
+    mockExpedienteRepo.verificarCompletitud.mockResolvedValue(false);
 
-    await expect(
-      useCase.execute('exp-1', { ...inputValido(), fechaLevantamiento: null as any }),
-    ).rejects.toThrow(CamposObligatoriosException);
+    const result = await useCase.execute('exp-1', { ...inputValido(), fechaLevantamiento: null as any });
+    expect(result.expedienteId).toBe('exp-1');
   });
 });
