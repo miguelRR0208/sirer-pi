@@ -30,7 +30,7 @@ describe('CU-09 — Consulta portal público', () => {
   it('tras aceptar el aviso, aparece el buscador', () => {
     cy.visit('/portal');
     cy.contains('Entendido, continuar').click();
-    cy.get('input[placeholder*="nombre del lugar"]').should('be.visible');
+    cy.get('input[placeholder*="Nombre del lugar"]').should('be.visible');
   });
 
   it('la búsqueda ejecuta la consulta al backend y muestra resultados o mensaje vacío', () => {

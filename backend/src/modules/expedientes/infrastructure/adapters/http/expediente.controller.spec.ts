@@ -3,7 +3,6 @@ import { ExpedienteController } from './expediente.controller';
 import { ROLES_KEY } from '../../../../../shared/decorators/roles.decorator';
 import {
   CamposObligatoriosException,
-  FuncionalidadNoDisponibleException,
 } from '../../../../../shared/exceptions/domain.exceptions';
 
 function rolesOf(method: Function): string[] {
@@ -27,6 +26,8 @@ describe('ExpedienteController', () => {
   const mockConservacion   = jest.fn();
   const mockDatosTecnicos  = jest.fn();
   const mockAval           = jest.fn();
+  const mockPublicar       = jest.fn();
+  const mockDespublicar    = jest.fn();
 
   beforeEach(() => {
     ctrl = new ExpedienteController(
@@ -42,25 +43,23 @@ describe('ExpedienteController', () => {
       { execute: mockAval }          as any,
       { execute: jest.fn() }         as any,
       { execute: jest.fn() }         as any,
+      { execute: mockPublicar }      as any,
+      { execute: mockDespublicar }   as any,
     );
     jest.clearAllMocks();
   });
 
   // ─── CU-01: Crear nuevo registro ──────────────────────────────────────────
   describe('CU-01 — Crear nuevo registro', () => {
-    it('actor autorizado: solo Investigador', () => {
+    it('actores autorizados: Investigador y AutoridadIndigena', () => {
       const roles = rolesOf(ExpedienteController.prototype.crearExpediente);
-      expect(roles).toEqual(['Investigador']);
+      expect(roles).toContain('Investigador');
+      expect(roles).toContain('AutoridadIndigena');
     });
 
     it('Administrador no puede crear expedientes', () => {
       const roles = rolesOf(ExpedienteController.prototype.crearExpediente);
       expect(roles).not.toContain('Administrador');
-    });
-
-    it('AutoridadIndigena no puede crear expedientes', () => {
-      const roles = rolesOf(ExpedienteController.prototype.crearExpediente);
-      expect(roles).not.toContain('AutoridadIndigena');
     });
 
     it('llama al use case y vincula investigadorId del JWT al expediente', async () => {
@@ -282,41 +281,41 @@ describe('ExpedienteController', () => {
     });
   });
 
-  // ─── CU-21: Publicar catálogo (stub S1) ───────────────────────────────────
-  describe('CU-21 — Publicar catálogo (próxima iteración)', () => {
-    it('actor autorizado: solo Investigador', () => {
+  // ─── CU-21: Publicar expediente en portal ────────────────────────────────
+  describe('CU-21 — Publicar expediente en portal', () => {
+    it('actor autorizado: solo Administrador', () => {
       const roles = rolesOf(ExpedienteController.prototype.publicarExpediente);
-      expect(roles).toEqual(['Investigador']);
-      expect(roles).not.toContain('Administrador');
+      expect(roles).toContain('Administrador');
+      expect(roles).not.toContain('Investigador');
+      expect(roles).not.toContain('AutoridadIndigena');
     });
 
-    it('lanza FuncionalidadNoDisponibleException con status 501', () => {
-      expect(() => ctrl.publicarExpediente('exp-1')).toThrow(FuncionalidadNoDisponibleException);
-      try {
-        ctrl.publicarExpediente('exp-1');
-      } catch (e: any) {
-        expect(e.getStatus()).toBe(501);
-        expect(e.getResponse().mensaje).toContain('CU-21');
-      }
+    it('llama al use case con el expedienteId correcto', async () => {
+      mockPublicar.mockResolvedValue({ publicado: true });
+
+      const result = await ctrl.publicarExpediente('exp-1');
+
+      expect(mockPublicar).toHaveBeenCalledWith('exp-1');
+      expect(result).toEqual({ publicado: true });
     });
   });
 
-  // ─── CU-22: Despublicar catálogo (stub S1) ────────────────────────────────
-  describe('CU-22 — Despublicar catálogo (próxima iteración)', () => {
-    it('actor autorizado: solo Investigador', () => {
+  // ─── CU-22: Despublicar expediente ────────────────────────────────────────
+  describe('CU-22 — Despublicar expediente', () => {
+    it('actor autorizado: solo Administrador', () => {
       const roles = rolesOf(ExpedienteController.prototype.despublicarExpediente);
-      expect(roles).toEqual(['Investigador']);
-      expect(roles).not.toContain('Administrador');
+      expect(roles).toContain('Administrador');
+      expect(roles).not.toContain('Investigador');
+      expect(roles).not.toContain('AutoridadIndigena');
     });
 
-    it('lanza FuncionalidadNoDisponibleException con status 501', () => {
-      expect(() => ctrl.despublicarExpediente('exp-1')).toThrow(FuncionalidadNoDisponibleException);
-      try {
-        ctrl.despublicarExpediente('exp-1');
-      } catch (e: any) {
-        expect(e.getStatus()).toBe(501);
-        expect(e.getResponse().mensaje).toContain('CU-22');
-      }
+    it('llama al use case con el expedienteId correcto', async () => {
+      mockDespublicar.mockResolvedValue({ publicado: false });
+
+      const result = await ctrl.despublicarExpediente('exp-1');
+
+      expect(mockDespublicar).toHaveBeenCalledWith('exp-1');
+      expect(result).toEqual({ publicado: false });
     });
   });
 });

@@ -169,7 +169,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
 
         <div className="field">
           <label>UTM</label>
-          <input className="input" placeholder="Ej. 14Q 234567 2345678" value={form.utm} onChange={(e) => set('utm', e.target.value)} />
+          <input className="input" placeholder="UTM — Ej. 14Q 234567 2345678" value={form.utm} onChange={(e) => set('utm', e.target.value)} />
         </div>
       </div>
 

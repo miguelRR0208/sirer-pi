@@ -1,7 +1,10 @@
-import { Controller, Get, Post, Query, Res, Inject, Param, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Query, Res, Inject, Param, NotFoundException, UseGuards, HttpCode } from '@nestjs/common';
 import { Response } from 'express';
 import * as ExcelJS from 'exceljs';
 import { ExpedienteRepositoryPort } from '../../../../expedientes/domain/ports/expediente.repository-port';
+import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../../../shared/guards/roles.guard';
+import { Roles } from '../../../../../shared/decorators/roles.decorator';
 
 class BusquedaPublicaDto {
   busqueda?: string;
@@ -62,6 +65,9 @@ export class CatalogoController {
   }
 
   @Post('generar')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Administrador')
+  @HttpCode(200)
   async generarCatalogo(@Query() query: { comunidad?: string }, @Res() res: Response) {
     const { items } = await this.expedienteRepo.buscarPublicos({
       comunidad: query.comunidad,

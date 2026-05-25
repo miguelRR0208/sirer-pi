@@ -15,7 +15,7 @@ export class CrearExpedienteDto {
 }
 
 export interface CrearExpedienteInput {
-  puebloOriginario: string;
+  puebloOriginario: PuebloOriginario;
   comunidad: string;
   nombreLugar: string;
   investigadorId: string;

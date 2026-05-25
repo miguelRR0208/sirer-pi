@@ -115,11 +115,13 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
 
     // Sección 2 — Ubicación Geográfica
     cy.contains('label', 'Estado').parent().find('select').select('San Luis Potosí');
-    cy.wait(WS);
+    cy.contains('label', 'Municipio').parent().find('select option').should('have.length.gt', 1);
     cy.contains('label', 'Municipio').parent().find('select').select('Catorce');
+    cy.get('input[placeholder="Localidad o comunidad"]').type('Ejido Wirikuta', { delay: TD });
+    cy.contains('label', 'Tipo de Propiedad').parent().find('select').select('ejidal');
     cy.get('input[placeholder="Latitud"]').type('23.8167', { delay: TD });
     cy.get('input[placeholder="Longitud"]').type('-100.9833', { delay: TD });
-    cy.get('input[placeholder="Altitud (msnm)"]').type('2750', { delay: TD });
+    cy.get('input[placeholder="Altitud"]').type('2750', { delay: TD });
     cy.wait(WS);
     cy.contains('button', 'Siguiente: Historia').click();
     cy.wait(W);
@@ -135,9 +137,9 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.get('input[placeholder="Procedencia"]').first().type('Jalisco', { delay: TD });
     cy.get('input[placeholder="Cargo / Rol"]').first().type("mara'akame", { delay: TD });
     // Agregar un ritual usando la nueva UI de tabla
-    cy.contains('button', 'Agregar').last().click();
+    cy.contains('h3', 'Rituales Asociados').closest('.card').contains('button', 'Agregar').click();
     cy.wait(WS);
-    cy.get('select').filter(':has(option[value="peregrinacion"])').first().select('peregrinacion');
+    cy.contains('h3', 'Rituales Asociados').closest('.card').find('select').first().select('peregrinacion');
     cy.get('input[placeholder="Nombre del ritual"]').first().type('Peyote — hikuri', { delay: TD });
     cy.get('input[placeholder="Temporalidad (ej. Enero)"]').first().type('Noviembre a enero', { delay: TD });
     cy.get('input[placeholder="Descripción breve"]').first().type(
@@ -279,8 +281,10 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
 
     // Sección 2 — Ubicación (re-seleccionar con los selectores)
     cy.contains('label', 'Estado').parent().find('select').select('San Luis Potosí');
-    cy.wait(WS);
+    cy.contains('label', 'Municipio').parent().find('select option').should('have.length.gt', 1);
     cy.contains('label', 'Municipio').parent().find('select').select('Catorce');
+    cy.get('input[placeholder="Localidad o comunidad"]').clear().type('Ejido Wirikuta', { delay: TD });
+    cy.contains('label', 'Tipo de Propiedad').parent().find('select').select('ejidal');
     cy.wait(WS);
     cy.contains('button', 'Siguiente: Historia').click();
     cy.wait(W);
@@ -309,7 +313,12 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.contains('button', 'Siguiente: Ficha PDF').click();
     cy.wait(W);
 
-    // Sección 7 — Subir nueva ficha y finalizar
+    // Sección 7 — Multimedia (placeholder, solo pasar)
+    cy.contains('Archivos Multimedia').should('be.visible');
+    cy.contains('button', 'Siguiente: Ficha PDF').click();
+    cy.wait(W);
+
+    // Sección 8 — Subir nueva ficha y finalizar
     subirPDF('ficha-tecnica-actualizada.pdf');
     cy.contains('ficha-tecnica-actualizada.pdf').should('be.visible');
     cy.wait(WS);

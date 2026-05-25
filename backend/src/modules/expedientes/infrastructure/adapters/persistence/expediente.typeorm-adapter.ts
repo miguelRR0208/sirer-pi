@@ -7,7 +7,7 @@ import {
   BusquedaExpedienteInput,
   RestriccionRol,
 } from '../../../domain/ports/expediente.repository-port';
-import { Expediente, SeccionExpediente } from '../../../domain/entities/expediente.entity';
+import { Expediente, SeccionExpediente, PuebloOriginario } from '../../../domain/entities/expediente.entity';
 
 @Injectable()
 export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
@@ -170,7 +170,7 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     const exp = new Expediente();
     exp.id = orm.id;
     exp.folio = orm.folio;
-    exp.puebloOriginario = orm.puebloOriginario;
+    exp.puebloOriginario = orm.puebloOriginario as PuebloOriginario;
     exp.nucleoAgrario = orm.nucleoAgrario;
     exp.comunidad = orm.comunidad;
     exp.numeroLevantamiento = orm.numeroLevantamiento;

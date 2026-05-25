@@ -38,9 +38,9 @@ describe('EditarDatosGeneralesUseCase', () => {
   it('edita datos generales de expediente en Borrador y retorna id y estado', async () => {
     const exp = expedienteBase();
     mockRepo.findById.mockResolvedValue(exp);
-    mockRepo.save.mockResolvedValue({ ...exp, puebloOriginario: 'Nahua', estado: 'Borrador', fechaUltimaModificacion: new Date() });
+    mockRepo.save.mockResolvedValue({ ...exp, puebloOriginario: 'Wixárika', estado: 'Borrador', fechaUltimaModificacion: new Date() });
 
-    const result = await useCase.execute('exp-1', { puebloOriginario: 'Nahua', usuarioId: 'user-1' });
+    const result = await useCase.execute('exp-1', { puebloOriginario: 'Wixárika' as any, usuarioId: 'user-1' });
 
     expect(result.id).toBe('exp-1');
     expect(result.estado).toBe('Borrador');
@@ -50,7 +50,7 @@ describe('EditarDatosGeneralesUseCase', () => {
   it('lanza ExpedienteNoEncontradoException si el expediente no existe', async () => {
     mockRepo.findById.mockResolvedValue(null);
 
-    await expect(useCase.execute('no-existe', { puebloOriginario: 'X', usuarioId: 'user-1' })).rejects.toThrow(
+    await expect(useCase.execute('no-existe', { puebloOriginario: 'Wixárika' as any, usuarioId: 'user-1' })).rejects.toThrow(
       ExpedienteNoEncontradoException,
     );
   });
@@ -58,7 +58,7 @@ describe('EditarDatosGeneralesUseCase', () => {
   it('lanza ExpedienteNoEditableException si el expediente está en estado Completo', async () => {
     mockRepo.findById.mockResolvedValue(expedienteBase('Completo'));
 
-    await expect(useCase.execute('exp-1', { puebloOriginario: 'X', usuarioId: 'user-1' })).rejects.toThrow(
+    await expect(useCase.execute('exp-1', { puebloOriginario: 'Wixárika' as any, usuarioId: 'user-1' })).rejects.toThrow(
       ExpedienteNoEditableException,
     );
   });

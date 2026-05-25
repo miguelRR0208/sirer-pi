@@ -35,8 +35,9 @@ describe('CU-04 al CU-08 — Editar secciones del expediente', () => {
     it('la sección incluye selector de tipo de ritual', () => {
       cy.contains('Historia').click({ force: true });
       cy.contains('Rituales Asociados').should('be.visible');
-      cy.contains('button', 'Agregar').last().click();
-      cy.get('select').filter(':has(option[value="peregrinacion"])').should('exist');
+      // Scopear el click al card de Rituales para evitar hacer click en el botón de Informantes
+      cy.contains('h3', 'Rituales Asociados').closest('.card').contains('button', 'Agregar').click();
+      cy.contains('h3', 'Rituales Asociados').closest('.card').find('select').should('exist');
     });
 
     it('permite adjuntar archivos de audio y video directamente en la sección', () => {
