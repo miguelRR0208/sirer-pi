@@ -23,6 +23,8 @@ const TIPOS_ESPACIO = [
   'Ruta Sagrada', 'Patio familiar', 'Casa de reunión', 'Capilla', 'Teyupani', 'Otro',
 ];
 
+const PUEBLOS_ORIGINARIOS = ["Wixárika", "O'dam", "A'udam", "Náayeri", "Mexikan"];
+
 function toDateStr(val?: string | null): string {
   if (!val) return '';
   return String(val).split('T')[0];
@@ -35,6 +37,7 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
     comunidad: initialData?.comunidad ?? '',
     numeroLevantamiento: initialData?.numeroLevantamiento ?? '',
     tipoEspacio: initialData?.tipoEspacio ?? '',
+    tipoEspacioPersonalizado: '',
     fechaLevantamiento: toDateStr(initialData?.fechaLevantamiento),
     nombreLugar: initialData?.nombreLugar ?? '',
     alias: initialData?.alias ?? '',
@@ -57,7 +60,10 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="field">
           <label>Pueblo Originario<span className="required">*</span></label>
-          <input className="input" placeholder="Pueblo Originario" value={form.puebloOriginario} onChange={(e) => set('puebloOriginario', e.target.value)} required />
+          <select className="select" value={form.puebloOriginario} onChange={(e) => set('puebloOriginario', e.target.value)} required>
+            <option value="">Seleccionar Pueblo Originario</option>
+            {PUEBLOS_ORIGINARIOS.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
         </div>
         <div className="field">
           <label>Nuevo Agente / Ejido / Localidad</label>
@@ -82,6 +88,12 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
             {TIPOS_ESPACIO.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
+        {form.tipoEspacio === 'Otro' && (
+          <div className="field">
+            <label>Especificar tipo de espacio<span className="required">*</span></label>
+            <input className="input" placeholder="Describir tipo de espacio sagrado" value={form.tipoEspacioPersonalizado} onChange={(e) => set('tipoEspacioPersonalizado', e.target.value)} required />
+          </div>
+        )}
         <div className="field">
           <label>Nombre del Lugar<span className="required">*</span></label>
           <input className="input" placeholder="Nombre del Lugar" value={form.nombreLugar} onChange={(e) => set('nombreLugar', e.target.value)} required />

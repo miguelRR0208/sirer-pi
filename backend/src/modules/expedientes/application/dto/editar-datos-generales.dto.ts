@@ -1,5 +1,5 @@
 import { IsString, IsOptional, IsDateString, IsIn } from 'class-validator';
-import { TipoEspacio } from '../../domain/entities/expediente.entity';
+import { TipoEspacio, PuebloOriginario, PUEBLOS_ORIGINARIOS } from '../../domain/entities/expediente.entity';
 
 const TIPOS_ESPACIO: TipoEspacio[] = [
   'Sitio sagrado','Lugar sagrado','Centro Ceremonial','Tukipa',
@@ -7,7 +7,7 @@ const TIPOS_ESPACIO: TipoEspacio[] = [
 ];
 
 export class EditarDatosGeneralesDto {
-  @IsOptional() @IsString() puebloOriginario?: string;
+  @IsOptional() @IsIn(PUEBLOS_ORIGINARIOS) puebloOriginario?: PuebloOriginario;
   @IsOptional() @IsString() nucleoAgrario?: string;
   @IsOptional() @IsString() comunidad?: string;
   @IsOptional() @IsString() numeroLevantamiento?: string;

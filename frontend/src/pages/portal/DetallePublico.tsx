@@ -1,16 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { portalApi } from '../../api/portal';
-import type { Expediente } from '../../types';
+import client from '../../api/client';
+
+interface RegistroPublico {
+  id: string;
+  folio: string;
+  nombreLugar: string;
+  comunidad: string;
+  puebloOriginario: string;
+  tipoEspacio: string | null;
+  estado: string;
+  fechaCreacion: string;
+  comoSeLlega?: string;
+  numeroLevantamiento?: string;
+}
 
 export default function DetallePublico() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [registro, setRegistro] = useState<Expediente | null>(null);
+  const [registro, setRegistro] = useState<RegistroPublico | null>(null);
 
   useEffect(() => {
     if (!id) return;
-    portalApi.obtener(id).then(setRegistro).catch(() => navigate('/portal'));
+    client.get<RegistroPublico>(`/catalogo/${id}`).then((r) => setRegistro(r.data)).catch(() => navigate('/portal'));
   }, [id]);
 
   if (!registro) {

@@ -1,5 +1,20 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { expedientesApi } from '../../api/expedientes';
+import { ESTADOS, getMunicipios } from '../../data/mexico-geo';
+
+// Fix leaflet default marker icon in Vite
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+const TIPOS_PROPIEDAD = ['ejidal', 'comunal', 'privada', 'federal', 'otro'] as const;
+const TIPOS_GEO = ['punto', 'linea', 'poligono'] as const;
 
 interface Props {
   expedienteId: string;
@@ -7,28 +22,99 @@ interface Props {
   onAnterior: () => void;
 }
 
+interface PuntoPoligonal {
+  puntoReferencia: string;
+  utm: string;
+  margenError?: number;
+  altura?: number;
+}
+
+function MarkerClick({ onMapClick }: { onMapClick: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click(e) {
+      onMapClick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
+
 export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior }: Props) {
   const [form, setForm] = useState({
+    estado: '',
     municipio: '',
-    estadoGeografico: '',
-    referenciasGeograficas: '',
-    latitud: '',
-    longitud: '',
-    altitud: '',
+    localidad: '',
+    tipoPropiedad: '' as typeof TIPOS_PROPIEDAD[number] | '',
+    pobladosProximos: '',
+    tipoGeorreferencia: 'punto' as typeof TIPOS_GEO[number],
+    latDecimal: '' as string,
+    lngDecimal: '' as string,
+    latGMS: '',
+    lngGMS: '',
+    altura: '',
+    area: '',
+    utm: '',
+    croquisBase64: '',
   });
+
+  const [municipios, setMunicipios] = useState<string[]>([]);
+  const [marker, setMarker] = useState<[number, number] | null>(null);
+  const [puntosPoligonal, setPuntosPoligonal] = useState<PuntoPoligonal[]>([]);
   const [guardando, setGuardando] = useState(false);
 
+  useEffect(() => {
+    setMunicipios(getMunicipios(form.estado));
+    setForm((f) => ({ ...f, municipio: '' }));
+  }, [form.estado]);
+
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleMapClick = (lat: number, lng: number) => {
+    setMarker([lat, lng]);
+    setForm((f) => ({
+      ...f,
+      latDecimal: lat.toFixed(6),
+      lngDecimal: lng.toFixed(6),
+    }));
+  };
+
+  const addPuntoPoligonal = () =>
+    setPuntosPoligonal((pts) => [...pts, { puntoReferencia: '', utm: '' }]);
+
+  const updatePunto = (i: number, field: keyof PuntoPoligonal, value: string | number) =>
+    setPuntosPoligonal((pts) => pts.map((p, idx) => (idx === i ? { ...p, [field]: value } : p)));
+
+  const removePunto = (i: number) =>
+    setPuntosPoligonal((pts) => pts.filter((_, idx) => idx !== i));
+
+  const handleCroquis = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => set('croquisBase64', reader.result as string);
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    await expedientesApi.editarUbicacion(expedienteId, {
-      ...form,
-      latitud: form.latitud ? Number(form.latitud) : undefined,
-      longitud: form.longitud ? Number(form.longitud) : undefined,
-      altitud: form.altitud ? Number(form.altitud) : undefined,
-    }).catch(() => null);
+    const payload: Record<string, unknown> = {
+      estado: form.estado,
+      municipio: form.municipio,
+      localidad: form.localidad,
+      tipoPropiedad: form.tipoPropiedad || undefined,
+      pobladosProximos: form.pobladosProximos || undefined,
+      tipoGeorreferencia: form.tipoGeorreferencia,
+      latDecimal: form.latDecimal ? Number(form.latDecimal) : undefined,
+      lngDecimal: form.lngDecimal ? Number(form.lngDecimal) : undefined,
+      latGMS: form.latGMS || undefined,
+      lngGMS: form.lngGMS || undefined,
+      altura: form.altura ? Number(form.altura) : undefined,
+      area: form.area ? Number(form.area) : undefined,
+      utm: form.utm || undefined,
+      puntosPoligonal: puntosPoligonal.length ? puntosPoligonal : undefined,
+      croquisBase64: form.croquisBase64 || undefined,
+    };
+    await expedientesApi.editarUbicacion(expedienteId, payload).catch(() => null);
     setGuardando(false);
     onSiguiente();
   };
@@ -39,46 +125,137 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="field">
-          <label>Municipio<span className="required">*</span></label>
-          <input className="input" placeholder="Municipio" value={form.municipio} onChange={(e) => set('municipio', e.target.value)} required />
-        </div>
-        <div className="field">
           <label>Estado<span className="required">*</span></label>
-          <input className="input" placeholder="Estado" value={form.estadoGeografico} onChange={(e) => set('estadoGeografico', e.target.value)} required />
+          <select className="select" value={form.estado} onChange={(e) => set('estado', e.target.value)} required>
+            <option value="">Seleccionar Estado</option>
+            {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+
+        <div className="field">
+          <label>Municipio<span className="required">*</span></label>
+          <select className="select" value={form.municipio} onChange={(e) => set('municipio', e.target.value)} required disabled={!form.estado}>
+            <option value="">Seleccionar Municipio</option>
+            {municipios.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </div>
+
+        <div className="field">
+          <label>Localidad<span className="required">*</span></label>
+          <input className="input" placeholder="Localidad o comunidad" value={form.localidad} onChange={(e) => set('localidad', e.target.value)} required />
+        </div>
+
+        <div className="field">
+          <label>Tipo de Propiedad<span className="required">*</span></label>
+          <select className="select" value={form.tipoPropiedad} onChange={(e) => set('tipoPropiedad', e.target.value)} required>
+            <option value="">Seleccionar tipo</option>
+            {TIPOS_PROPIEDAD.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
+          </select>
+        </div>
+
+        <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <label>Poblados Próximos</label>
+          <input className="input" placeholder="Poblados o comunidades cercanas" value={form.pobladosProximos} onChange={(e) => set('pobladosProximos', e.target.value)} />
+        </div>
+
+        <div className="field">
+          <label>Tipo de Georreferencia<span className="required">*</span></label>
+          <select className="select" value={form.tipoGeorreferencia} onChange={(e) => set('tipoGeorreferencia', e.target.value as typeof TIPOS_GEO[number])}>
+            <option value="punto">Punto</option>
+            <option value="linea">Línea</option>
+            <option value="poligono">Polígono</option>
+          </select>
+        </div>
+
+        <div className="field">
+          <label>UTM</label>
+          <input className="input" placeholder="Ej. 14Q 234567 2345678" value={form.utm} onChange={(e) => set('utm', e.target.value)} />
+        </div>
+      </div>
+
+      {/* Mapa interactivo Leaflet */}
+      <div className="field">
+        <label>Mapa interactivo — Clic para capturar coordenadas</label>
+        <div style={{ height: 320, borderRadius: 8, overflow: 'hidden', border: '1px solid #D1D5DB' }}>
+          <MapContainer
+            center={[22.5, -102.5]}
+            zoom={5}
+            style={{ height: '100%', width: '100%' }}
+          >
+            <TileLayer
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            />
+            <MarkerClick onMapClick={handleMapClick} />
+            {marker && <Marker position={marker} />}
+          </MapContainer>
+        </div>
+        {marker && (
+          <span style={{ fontSize: 12, color: '#6B7280', marginTop: 4, display: 'block' }}>
+            Punto capturado: {marker[0].toFixed(6)}, {marker[1].toFixed(6)}
+          </span>
+        )}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+        <div className="field">
+          <label>Latitud Decimal</label>
+          <input className="input" type="number" step="any" placeholder="Latitud" value={form.latDecimal} onChange={(e) => set('latDecimal', e.target.value)} />
         </div>
         <div className="field">
-          <label>Latitud</label>
-          <input className="input" type="number" step="any" placeholder="Latitud" value={form.latitud} onChange={(e) => set('latitud', e.target.value)} />
-        </div>
-        <div className="field">
-          <label>Longitud</label>
-          <input className="input" type="number" step="any" placeholder="Longitud" value={form.longitud} onChange={(e) => set('longitud', e.target.value)} />
+          <label>Longitud Decimal</label>
+          <input className="input" type="number" step="any" placeholder="Longitud" value={form.lngDecimal} onChange={(e) => set('lngDecimal', e.target.value)} />
         </div>
         <div className="field">
           <label>Altitud (msnm)</label>
-          <input className="input" type="number" step="any" placeholder="Altitud" value={form.altitud} onChange={(e) => set('altitud', e.target.value)} />
+          <input className="input" type="number" step="any" placeholder="Altitud" value={form.altura} onChange={(e) => set('altura', e.target.value)} />
+        </div>
+        <div className="field">
+          <label>Latitud GMS</label>
+          <input className="input" placeholder="Ej. 22°30'15N" value={form.latGMS} onChange={(e) => set('latGMS', e.target.value)} />
+        </div>
+        <div className="field">
+          <label>Longitud GMS</label>
+          <input className="input" placeholder="Ej. 102°15'30O" value={form.lngGMS} onChange={(e) => set('lngGMS', e.target.value)} />
+        </div>
+        <div className="field">
+          <label>Área (m²)</label>
+          <input className="input" type="number" step="any" placeholder="Área en metros cuadrados" value={form.area} onChange={(e) => set('area', e.target.value)} />
         </div>
       </div>
 
-      <div className="field">
-        <label>Referencias Geográficas</label>
-        <textarea className="textarea" placeholder="Referencias geográficas del lugar..." value={form.referenciasGeograficas} onChange={(e) => set('referenciasGeograficas', e.target.value)} />
-      </div>
+      {/* Tabla de puntos poligonales (para polígono o línea) */}
+      {(form.tipoGeorreferencia === 'poligono' || form.tipoGeorreferencia === 'linea') && (
+        <div className="field">
+          <label style={{ marginBottom: 8, display: 'block' }}>Puntos del {form.tipoGeorreferencia === 'poligono' ? 'Polígono' : 'Recorrido'}</label>
+          {puntosPoligonal.map((pt, i) => (
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+              <input className="input" placeholder="Punto de referencia" value={pt.puntoReferencia} onChange={(e) => updatePunto(i, 'puntoReferencia', e.target.value)} />
+              <input className="input" placeholder="UTM" value={pt.utm} onChange={(e) => updatePunto(i, 'utm', e.target.value)} />
+              <input className="input" type="number" placeholder="Error (m)" style={{ width: 90 }} value={pt.margenError ?? ''} onChange={(e) => updatePunto(i, 'margenError', Number(e.target.value))} />
+              <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px' }} onClick={() => removePunto(i)}>
+                <span className="material-icons" style={{ fontSize: 16 }}>delete</span>
+              </button>
+            </div>
+          ))}
+          <button type="button" className="btn btn-secondary" onClick={addPuntoPoligonal} style={{ marginTop: 4 }}>
+            <span className="material-icons" style={{ fontSize: 16 }}>add</span>
+            Agregar punto
+          </button>
+        </div>
+      )}
 
-      <div style={{
-        height: 200, borderRadius: 8, background: '#D1D5DB',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 8,
-      }}>
-        <span className="material-icons" style={{ fontSize: 40, color: '#6B7280' }}>map</span>
-        <span style={{ fontSize: 13, color: '#374151', fontWeight: 500 }}>Mapa interactivo — Captura de punto</span>
-        <button type="button" className="btn" style={{ background: '#2563EB', color: '#fff', fontSize: 12 }}>
-          Capturar en mapa
-        </button>
+      {/* Croquis */}
+      <div className="field">
+        <label>Croquis del lugar (imagen)</label>
+        <input type="file" accept="image/*" onChange={handleCroquis} style={{ fontSize: 13 }} />
+        {form.croquisBase64 && (
+          <img src={form.croquisBase64} alt="Croquis" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 200, borderRadius: 6, objectFit: 'contain' }} />
+        )}
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
         <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
-        <button type="button" className="btn btn-secondary">Guardar borrador</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
           Siguiente: Historia

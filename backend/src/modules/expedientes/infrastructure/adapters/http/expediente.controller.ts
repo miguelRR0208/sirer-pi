@@ -17,6 +17,8 @@ import { EditarDatosTecnicosUseCase } from '../../../application/use-cases/edita
 import { EditarAvalComunitarioUseCase } from '../../../application/use-cases/editar-aval-comunitario.use-case';
 import { CambiarEstadoExpedienteUseCase } from '../../../application/use-cases/cambiar-estado-expediente.use-case';
 import { ObtenerSeccionesExpedienteUseCase } from '../../../application/use-cases/obtener-secciones-expediente.use-case';
+import { PublicarExpedienteUseCase } from '../../../application/use-cases/publicar-expediente.use-case';
+import { DespublicarExpedienteUseCase } from '../../../application/use-cases/despublicar-expediente.use-case';
 import { CrearExpedienteDto } from '../../../application/dto/crear-expediente.dto';
 import { EditarDatosGeneralesDto } from '../../../application/dto/editar-datos-generales.dto';
 import { BusquedaExpedienteQueryDto } from '../../../application/dto/busqueda-expediente.dto';
@@ -26,7 +28,6 @@ import { EditarConservacionDto } from '../../../application/dto/editar-conservac
 import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-tecnicos.dto';
 import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
-import { FuncionalidadNoDisponibleException } from '../../../../../shared/exceptions/domain.exceptions';
 import { IsIn } from 'class-validator';
 
 class CambiarEstadoDto {
@@ -50,10 +51,12 @@ export class ExpedienteController {
     private readonly editarAvalComunitarioUseCase: EditarAvalComunitarioUseCase,
     private readonly cambiarEstadoExpedienteUseCase: CambiarEstadoExpedienteUseCase,
     private readonly obtenerSeccionesExpedienteUseCase: ObtenerSeccionesExpedienteUseCase,
+    private readonly publicarExpedienteUseCase: PublicarExpedienteUseCase,
+    private readonly despublicarExpedienteUseCase: DespublicarExpedienteUseCase,
   ) {}
 
   @Post()
-  @Roles('Investigador')
+  @Roles('Investigador', 'AutoridadIndigena')
   crearExpediente(@Body() dto: CrearExpedienteDto, @Request() req: any) {
     return this.crearExpedienteUseCase.execute({
       ...dto,
@@ -165,14 +168,14 @@ export class ExpedienteController {
   }
 
   @Post(':id/publicar')
-  @Roles('Investigador')
-  publicarExpediente(@Param('id') _id: string) {
-    throw new FuncionalidadNoDisponibleException('CU-21');
+  @Roles('Administrador')
+  publicarExpediente(@Param('id') id: string) {
+    return this.publicarExpedienteUseCase.execute(id);
   }
 
   @Post(':id/despublicar')
-  @Roles('Investigador')
-  despublicarExpediente(@Param('id') _id: string) {
-    throw new FuncionalidadNoDisponibleException('CU-22');
+  @Roles('Administrador')
+  despublicarExpediente(@Param('id') id: string) {
+    return this.despublicarExpedienteUseCase.execute(id);
   }
 }

@@ -6,7 +6,7 @@ import Modal from '../../components/common/Modal';
 import { useAuth } from '../../hooks/useAuth';
 import type { Expediente } from '../../types';
 
-const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Multimedia', 'Técnicos / Aval'];
+const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Técnicos / Aval'];
 
 function BannerProximaIteracion({ cu, descripcion }: { cu: string; descripcion: string }) {
   return (
@@ -38,6 +38,7 @@ export default function DetalleExpediente() {
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
+  const [publicando, setPublicando] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -51,6 +52,32 @@ export default function DetalleExpediente() {
     setEliminando(true);
     await expedientesApi.eliminar(id).catch(() => null);
     navigate('/expedientes');
+  };
+
+  const handlePublicar = async () => {
+    if (!id || !expediente) return;
+    setPublicando(true);
+    try {
+      await expedientesApi.publicar(id);
+      setExpediente({ ...expediente, publicado: true });
+    } catch {
+      // error silencioso
+    } finally {
+      setPublicando(false);
+    }
+  };
+
+  const handleDespublicar = async () => {
+    if (!id || !expediente) return;
+    setPublicando(true);
+    try {
+      await expedientesApi.despublicar(id);
+      setExpediente({ ...expediente, publicado: false });
+    } catch {
+      // error silencioso
+    } finally {
+      setPublicando(false);
+    }
   };
 
   const handleRegresarBorrador = async () => {
@@ -135,10 +162,7 @@ export default function DetalleExpediente() {
             )}
           </div>
         )}
-        {tabActiva === 5 && (
-          <BannerProximaIteracion cu="CU-18" descripcion="Carga de archivos multimedia (fotos, audio, video)" />
-        )}
-        {tabActiva !== 0 && tabActiva !== 5 && (
+        {tabActiva !== 0 && (
           <div style={{ color: 'var(--color-text-muted)', textAlign: 'center', padding: 32, fontSize: 13 }}>
             Sección en construcción.
           </div>
@@ -158,24 +182,28 @@ export default function DetalleExpediente() {
             Regresar a Borrador
           </button>
         )}
-        <button
-          className="btn btn-secondary"
-          disabled
-          title="Disponible en la siguiente iteración (CU-21)"
-          style={{ opacity: 0.5, cursor: 'not-allowed' }}
-        >
-          <span className="material-icons" style={{ fontSize: 14 }}>publish</span>
-          Publicar en Portal
-        </button>
-        <button
-          className="btn btn-secondary"
-          disabled
-          title="Disponible en la siguiente iteración (CU-22)"
-          style={{ opacity: 0.5, cursor: 'not-allowed' }}
-        >
-          <span className="material-icons" style={{ fontSize: 14 }}>unpublished</span>
-          Despublicar
-        </button>
+        {esAdmin && expediente.estado === 'Completo' && !expediente.publicado && (
+          <button
+            className="btn btn-primary"
+            onClick={handlePublicar}
+            disabled={publicando}
+            title="Publicar en el portal público"
+          >
+            {publicando ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <span className="material-icons" style={{ fontSize: 14 }}>publish</span>}
+            Publicar en Portal
+          </button>
+        )}
+        {esAdmin && expediente.publicado && (
+          <button
+            className="btn btn-secondary"
+            onClick={handleDespublicar}
+            disabled={publicando}
+            title="Retirar del portal público"
+          >
+            {publicando ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <span className="material-icons" style={{ fontSize: 14 }}>unpublished</span>}
+            Despublicar
+          </button>
+        )}
       </div>
 
       {confirmarEliminar && (
