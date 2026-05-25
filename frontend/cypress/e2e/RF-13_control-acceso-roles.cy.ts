@@ -1,7 +1,7 @@
 // RF-13 — Control de acceso por roles
 // Verifica que cada actor puede y NO puede ejecutar las acciones del otro rol
 describe('RF-13 — Control de acceso por roles (RBAC)', () => {
-  // ─── Administrador NO puede crear expedientes (CU-01 es solo Investigador)
+  // ─── Administrador NO puede crear expedientes (CU-01: Investigador y AutoridadIndigena)
   describe('Administrador — acciones NO permitidas', () => {
     beforeEach(() => {
       cy.loginComoAdmin();
@@ -50,6 +50,26 @@ describe('RF-13 — Control de acceso por roles (RBAC)', () => {
             expect(res.status).to.eq(403);
           });
         });
+    });
+  });
+
+  // ─── AutoridadIndigena SÍ puede crear expedientes (mismos permisos que Investigador en CU-01)
+  describe('AutoridadIndigena — acciones permitidas', () => {
+    it('API POST /expedientes retorna 2xx para AutoridadIndigena', () => {
+      cy.fixture('usuarios').then((u) => {
+        cy.request('POST', '/api/auth/login', { username: u.autoridad.username, password: u.autoridad.password })
+          .then((r) => {
+            cy.request({
+              method: 'POST',
+              url: '/api/expedientes',
+              headers: { Authorization: `Bearer ${r.body.accessToken}` },
+              body: { puebloOriginario: 'Wixárika', comunidad: 'Test', nombreLugar: 'Test RF13 Autoridad' },
+              failOnStatusCode: false,
+            }).then((res) => {
+              expect(res.status).to.be.oneOf([200, 201]);
+            });
+          });
+      });
     });
   });
 
