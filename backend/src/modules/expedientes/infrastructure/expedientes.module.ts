@@ -70,6 +70,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
   exports: [
     { provide: 'ExpedienteRepositoryPort', useClass: ExpedienteOrmAdapter },
     ExpedienteDomainService,
+    ObtenerSeccionesExpedienteUseCase,
   ],
 })
 export class ExpedientesModule {}

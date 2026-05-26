@@ -2,6 +2,7 @@ import { Controller, Get, Post, Query, Res, Inject, Param, NotFoundException, Us
 import { Response } from 'express';
 import * as ExcelJS from 'exceljs';
 import { ExpedienteRepositoryPort } from '../../../../expedientes/domain/ports/expediente.repository-port';
+import { ObtenerSeccionesExpedienteUseCase } from '../../../../expedientes/application/use-cases/obtener-secciones-expediente.use-case';
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
@@ -18,6 +19,7 @@ export class CatalogoController {
   constructor(
     @Inject('ExpedienteRepositoryPort')
     private readonly expedienteRepo: ExpedienteRepositoryPort,
+    private readonly obtenerSeccionesUseCase: ObtenerSeccionesExpedienteUseCase,
   ) {}
 
   @Get()
@@ -51,16 +53,50 @@ export class CatalogoController {
     if (!expediente || !expediente.publicado || expediente.estado === 'Eliminado') {
       throw new NotFoundException('Registro no encontrado');
     }
+
+    const secciones = await this.obtenerSeccionesUseCase.execute(id);
+
     return {
       id: expediente.id,
       folio: expediente.folio,
       nombreLugar: expediente.nombreLugar,
+      alias: expediente.alias,
       comunidad: expediente.comunidad,
       puebloOriginario: expediente.puebloOriginario,
+      nucleoAgrario: expediente.nucleoAgrario,
       tipoEspacio: expediente.tipoEspacio,
+      tipoEspacioPersonalizado: expediente.tipoEspacioPersonalizado,
       estado: expediente.estado,
       fechaCreacion: expediente.fechaCreacion,
+      fechaLevantamiento: expediente.fechaLevantamiento,
       comoSeLlega: expediente.comoSeLlega,
+      // Sección 3 — Historia Oral (pública)
+      historiaOral: secciones.historiaOral ? {
+        historiaRelatos: secciones.historiaOral.historiaRelatos,
+        informantes: secciones.historiaOral.informantes ?? [],
+        rituales: secciones.historiaOral.rituales ?? [],
+      } : null,
+      // Sección 4 — Elementos Físicos (públicos)
+      elementos: secciones.elementos ?? [],
+      // Sección 5 — Conservación (pública)
+      conservacion: secciones.conservacion ? {
+        danosHumanos: secciones.conservacion.danosHumanos,
+        danosNaturales: secciones.conservacion.danosNaturales,
+        riesgosHumanos: secciones.conservacion.riesgosHumanos,
+        riesgosNaturales: secciones.conservacion.riesgosNaturales,
+      } : null,
+      // Sección 6 — Datos Técnicos (públicos, sin aval/autoridades)
+      datosTecnicos: secciones.datosTecnicos ? {
+        fechaLevantamiento: secciones.datosTecnicos.fechaLevantamiento,
+        horaInicio: secciones.datosTecnicos.horaInicio,
+        horaFin: secciones.datosTecnicos.horaFin,
+        numeroFotografias: secciones.datosTecnicos.numeroFotografias,
+        numeroGrabaciones: secciones.datosTecnicos.numeroGrabaciones,
+        duracionTotalGrabaciones: secciones.datosTecnicos.duracionTotalGrabaciones,
+        integrantesEquipo: secciones.datosTecnicos.integrantesEquipo ?? [],
+        comentariosFinales: secciones.datosTecnicos.comentariosFinales,
+      } : null,
+      // Sección 2 (Ubicación geográfica) y Sección 8 (Aval/Ficha) NO se exponen
     };
   }
 

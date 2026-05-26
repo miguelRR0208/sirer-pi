@@ -108,15 +108,6 @@ export default function PortalPublico() {
               <span className="material-icons" style={{ fontSize: 16 }}>search</span>
               Buscar
             </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => portalApi.descargarCatalogo(comunidad || undefined)}
-              title="Descargar catálogo en Excel"
-            >
-              <span className="material-icons" style={{ fontSize: 16 }}>download</span>
-              Descargar catálogo
-            </button>
           </form>
 
           {/* Resultados */}
@@ -140,7 +131,7 @@ export default function PortalPublico() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
                 {registros.map((r) => (
-                  <div key={r.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div key={r.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer' }} onClick={() => navigate(`/portal/registro/${r.id}`)}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <span style={{ fontSize: 11, color: 'var(--color-primary)', fontWeight: 600 }}>{r.folio}</span>
                       {r.tipoEspacio && (

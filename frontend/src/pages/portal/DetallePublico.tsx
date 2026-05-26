@@ -1,33 +1,71 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import client from '../../api/client';
+import { portalApi, type DetallePublicoCompleto } from '../../api/portal';
 
-interface RegistroPublico {
-  id: string;
-  folio: string;
-  nombreLugar: string;
-  comunidad: string;
-  puebloOriginario: string;
-  tipoEspacio: string | null;
-  estado: string;
-  fechaCreacion: string;
-  comoSeLlega?: string;
-  numeroLevantamiento?: string;
+function Campo({ label, value }: { label: string; value?: string | number | null }) {
+  if (!value && value !== 0) return null;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>{label}</span>
+      <span style={{ fontSize: 13, lineHeight: 1.5 }}>{value}</span>
+    </div>
+  );
+}
+
+function SeccionCard({ titulo, icono, children }: { titulo: string; icono: string; children: React.ReactNode }) {
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span className="material-icons" style={{ fontSize: 18, color: 'var(--color-primary)' }}>{icono}</span>
+        {titulo}
+      </h2>
+      {children}
+    </div>
+  );
 }
 
 export default function DetallePublico() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [registro, setRegistro] = useState<RegistroPublico | null>(null);
+  const [registro, setRegistro] = useState<DetallePublicoCompleto | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     if (!id) return;
-    client.get<RegistroPublico>(`/catalogo/${id}`).then((r) => setRegistro(r.data)).catch(() => navigate('/portal'));
+    portalApi.obtenerDetalle(id)
+      .then(setRegistro)
+      .catch(() => setError(true));
   }, [id]);
 
-  if (!registro) {
-    return <div style={{ textAlign: 'center', padding: 48 }}><span className="spinner" style={{ margin: '0 auto' }} /></div>;
+  if (error) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <header className="portal-header">
+          <span className="portal-brand">SIRER-PI</span>
+          <div style={{ flex: 1 }} />
+          <nav className="portal-nav">
+            <a onClick={() => navigate('/portal')}>Inicio</a>
+            <a onClick={() => navigate('/portal/catalogo')}>Catálogo</a>
+          </nav>
+        </header>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
+          <span className="material-icons" style={{ fontSize: 40, color: 'var(--color-text-muted)' }}>search_off</span>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>Registro no encontrado o no disponible.</p>
+          <button className="btn btn-secondary" onClick={() => navigate('/portal/catalogo')}>Volver al catálogo</button>
+        </div>
+      </div>
+    );
   }
+
+  if (!registro) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span className="spinner" style={{ width: 32, height: 32 }} />
+      </div>
+    );
+  }
+
+  const tipoLabel = registro.tipoEspacioPersonalizado || registro.tipoEspacio || '';
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -40,6 +78,7 @@ export default function DetallePublico() {
         </nav>
       </header>
 
+      {/* Breadcrumb */}
       <div style={{ height: 40, background: '#F9FAFB', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', padding: '0 40px', gap: 8, fontSize: 12, color: 'var(--color-text-muted)' }}>
         <span style={{ cursor: 'pointer', color: 'var(--color-primary)' }} onClick={() => navigate('/portal')}>Inicio</span>
         <span>›</span>
@@ -48,49 +87,180 @@ export default function DetallePublico() {
         <span>{registro.nombreLugar}</span>
       </div>
 
-      <div style={{ flex: 1, padding: '32px 40px', maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-        <div style={{ display: 'flex', gap: 32 }}>
-          <div style={{ flex: 1 }}>
-            <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 4 }}>{registro.nombreLugar}</h1>
-            <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 20 }}>
-              {(registro.tipoEspacio ?? '').replace(/_/g, ' ')} · {registro.comunidad}
-            </div>
+      <div style={{ flex: 1, padding: '32px 40px', maxWidth: 960, margin: '0 auto', width: '100%' }}>
 
-            <div className="card" style={{ marginBottom: 20 }}>
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Descripción</h2>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--color-text-secondary)' }}>
-                {registro.comoSeLlega ?? 'Sin descripción pública disponible.'}
-              </p>
-            </div>
-
-            <div className="card">
-              <h2 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Ubicación general</h2>
-              <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                Municipio de {registro.numeroLevantamiento ?? '—'}, {registro.comunidad}
-              </p>
-              <div className="alert alert-info" style={{ marginTop: 12, fontSize: 12 }}>
-                <span className="material-icons" style={{ fontSize: 14 }}>info</span>
-                Las coordenadas exactas y elementos sagrados específicos no son visibles al público para proteger la integridad cultural del sitio.
-              </div>
-            </div>
+        {/* Encabezado */}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
+            <button className="btn-icon" onClick={() => navigate('/portal/catalogo')}>
+              <span className="material-icons" style={{ fontSize: 18, color: 'var(--color-text-secondary)' }}>arrow_back</span>
+            </button>
+            <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{registro.nombreLugar}</h1>
+            {registro.alias && (
+              <span style={{ fontSize: 13, color: 'var(--color-text-muted)', fontStyle: 'italic' }}>({registro.alias})</span>
+            )}
           </div>
-
-          <div style={{ width: 300, flexShrink: 0 }}>
-            <div className="card">
-              <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Multimedia</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                {[1, 2].map((i) => (
-                  <div key={i} style={{ height: 90, borderRadius: 6, background: '#F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span className="material-icons" style={{ fontSize: 24, color: 'var(--color-text-muted)' }}>image</span>
-                  </div>
-                ))}
-              </div>
-              <p style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                Imágenes aprobadas: {new Date().toLocaleDateString('es-MX')}
-              </p>
-            </div>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', paddingLeft: 44 }}>
+            {tipoLabel && (
+              <span className="badge" style={{ background: '#EDE9FE', color: '#7C3AED' }}>{tipoLabel}</span>
+            )}
+            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              <span className="material-icons" style={{ fontSize: 14, verticalAlign: 'middle' }}>people</span> {registro.puebloOriginario}
+            </span>
+            <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+              <span className="material-icons" style={{ fontSize: 14, verticalAlign: 'middle' }}>location_on</span> {registro.comunidad}
+            </span>
+            <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Folio: {registro.folio}</span>
           </div>
         </div>
+
+        {/* Aviso de datos protegidos */}
+        <div className="alert alert-info" style={{ marginBottom: 20, fontSize: 12 }}>
+          <span className="material-icons" style={{ fontSize: 15 }}>security</span>
+          Los datos geográficos precisos, coordenadas y la ficha técnica con firmas y sellos de autoridades tradicionales no son accesibles al público para proteger la integridad cultural del sitio.
+        </div>
+
+        {/* Sección 1 — Datos Generales */}
+        <SeccionCard titulo="Datos Generales" icono="info">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <Campo label="Pueblo Originario" value={registro.puebloOriginario} />
+            <Campo label="Comunidad" value={registro.comunidad} />
+            <Campo label="Núcleo Agrario" value={registro.nucleoAgrario} />
+            <Campo label="No. de Levantamiento" value={registro.folio} />
+            <Campo label="Tipo de Espacio Sagrado" value={tipoLabel} />
+            <Campo label="Fecha de Registro" value={new Date(registro.fechaCreacion).toLocaleDateString('es-MX')} />
+            {registro.fechaLevantamiento && (
+              <Campo label="Fecha de Levantamiento" value={new Date(registro.fechaLevantamiento).toLocaleDateString('es-MX')} />
+            )}
+          </div>
+          {registro.comoSeLlega && (
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
+              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Cómo se llega</span>
+              <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 6 }}>{registro.comoSeLlega}</p>
+            </div>
+          )}
+        </SeccionCard>
+
+        {/* Sección 3 — Historia Oral */}
+        {registro.historiaOral && (registro.historiaOral.historiaRelatos || registro.historiaOral.informantes.length > 0 || registro.historiaOral.rituales.length > 0) ? (
+          <SeccionCard titulo="Historia Oral y Conocimiento Tradicional" icono="history_edu">
+            {registro.historiaOral.historiaRelatos && (
+              <div style={{ marginBottom: 16 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Relato histórico</span>
+                <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 6 }}>{registro.historiaOral.historiaRelatos}</p>
+              </div>
+            )}
+
+            {registro.historiaOral.informantes.length > 0 && (
+              <div style={{ marginBottom: 16 }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Informantes ({registro.historiaOral.informantes.length})
+                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+                  {registro.historiaOral.informantes.map((inf, i) => (
+                    <div key={i} style={{ display: 'flex', gap: 16, padding: '8px 12px', background: '#F9FAFB', borderRadius: 6 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{inf.nombre}</span>
+                      {inf.procedencia && <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{inf.procedencia}</span>}
+                      {inf.cargoRol && <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{inf.cargoRol}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {registro.historiaOral.rituales.length > 0 && (
+              <div>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                  Rituales y prácticas ({registro.historiaOral.rituales.length})
+                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                  {registro.historiaOral.rituales.map((rit, i) => (
+                    <div key={i} style={{ padding: '10px 12px', background: '#F9FAFB', borderRadius: 6, borderLeft: '3px solid var(--color-primary)' }}>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>{rit.nombre}</span>
+                        <span className="badge" style={{ background: '#FEF3C7', color: '#92400E', fontSize: 10 }}>
+                          {rit.tipoPersonalizado || rit.tipo}
+                        </span>
+                        {rit.temporalidad && <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{rit.temporalidad}</span>}
+                      </div>
+                      {rit.descripcion && <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>{rit.descripcion}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </SeccionCard>
+        ) : null}
+
+        {/* Sección 4 — Elementos Físicos */}
+        {registro.elementos.length > 0 && (
+          <SeccionCard titulo="Elementos Físicos del Espacio" icono="landscape">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {registro.elementos.map((el, i) => (
+                <div key={i} style={{ padding: '12px 14px', background: '#F9FAFB', borderRadius: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <Campo label="Tipo" value={el.tipo} />
+                  <Campo label="Forma" value={el.forma.replace(/_/g, ' ')} />
+                  <Campo label="Ancestro / Deidad" value={el.ancestroDeidad} />
+                  <Campo label="Uso del lugar" value={el.usoLugar} />
+                  {el.caracteristicas && (
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <Campo label="Características" value={el.caracteristicas} />
+                    </div>
+                  )}
+                  {el.elementosLugar && (
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <Campo label="Elementos del lugar" value={el.elementosLugar} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </SeccionCard>
+        )}
+
+        {/* Sección 5 — Conservación */}
+        {registro.conservacion && (registro.conservacion.danosHumanos || registro.conservacion.danosNaturales || registro.conservacion.riesgosHumanos || registro.conservacion.riesgosNaturales) && (
+          <SeccionCard titulo="Estado de Conservación y Riesgos" icono="warning_amber">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <Campo label="Daños por causas humanas" value={registro.conservacion.danosHumanos} />
+              <Campo label="Daños por causas naturales" value={registro.conservacion.danosNaturales} />
+              <Campo label="Riesgos humanos" value={registro.conservacion.riesgosHumanos} />
+              <Campo label="Riesgos naturales" value={registro.conservacion.riesgosNaturales} />
+            </div>
+          </SeccionCard>
+        )}
+
+        {/* Sección 6 — Datos Técnicos */}
+        {registro.datosTecnicos && (
+          <SeccionCard titulo="Datos Técnicos del Levantamiento" icono="engineering">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              {registro.datosTecnicos.fechaLevantamiento && (
+                <Campo label="Fecha de levantamiento" value={new Date(registro.datosTecnicos.fechaLevantamiento).toLocaleDateString('es-MX')} />
+              )}
+              <Campo label="Hora inicio" value={registro.datosTecnicos.horaInicio} />
+              <Campo label="Hora fin" value={registro.datosTecnicos.horaFin} />
+              <Campo label="No. fotografías" value={registro.datosTecnicos.numeroFotografias} />
+              <Campo label="No. grabaciones" value={registro.datosTecnicos.numeroGrabaciones} />
+              <Campo label="Duración total grabaciones" value={registro.datosTecnicos.duracionTotalGrabaciones} />
+            </div>
+            {registro.datosTecnicos.integrantesEquipo.length > 0 && (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--color-border)' }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Equipo de levantamiento</span>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                  {registro.datosTecnicos.integrantesEquipo.map((integrante, i) => (
+                    <span key={i} className="badge" style={{ background: '#F3F4F6', color: 'var(--color-text-secondary)' }}>{integrante}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {registro.datosTecnicos.comentariosFinales && (
+              <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--color-border)' }}>
+                <Campo label="Comentarios finales" value={registro.datosTecnicos.comentariosFinales} />
+              </div>
+            )}
+          </SeccionCard>
+        )}
+
       </div>
 
       <footer className="portal-footer">

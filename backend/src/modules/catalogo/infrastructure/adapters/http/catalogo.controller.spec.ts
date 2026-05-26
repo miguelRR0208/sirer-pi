@@ -5,12 +5,17 @@ const mockRepo = {
   findById: jest.fn(),
 };
 
+const mockObtenerSecciones = {
+  execute: jest.fn().mockResolvedValue({ historiaOral: null, elementos: [], conservacion: null, datosTecnicos: null, aval: null }),
+};
+
 describe('CatalogoController — portal público (CU-09/20)', () => {
   let controller: CatalogoController;
 
   beforeEach(() => {
-    controller = new CatalogoController(mockRepo as any);
+    controller = new CatalogoController(mockRepo as any, mockObtenerSecciones as any);
     jest.clearAllMocks();
+    mockObtenerSecciones.execute.mockResolvedValue({ historiaOral: null, elementos: [], conservacion: null, datosTecnicos: null, aval: null });
   });
 
   it('CU-09: consultarPortalPublico retorna registros paginados', async () => {
