@@ -4,6 +4,7 @@ import { ConservacionRepositoryPort } from '../../domain/ports/conservacion.repo
 import { DatosTecnicosRepositoryPort } from '../../domain/ports/datos-tecnicos.repository-port';
 import { AvalRepositoryPort } from '../../domain/ports/aval.repository-port';
 import { HistoriaOralAdapter } from '../../infrastructure/adapters/persistence/historia-oral.typeorm-adapter';
+import { UbicacionOrmAdapter } from '../../infrastructure/adapters/persistence/ubicacion.typeorm-adapter';
 
 @Injectable()
 export class ObtenerSeccionesExpedienteUseCase {
@@ -17,17 +18,19 @@ export class ObtenerSeccionesExpedienteUseCase {
     @Inject('AvalRepositoryPort')
     private readonly avalRepo: AvalRepositoryPort,
     private readonly historiaOralAdapter: HistoriaOralAdapter,
+    private readonly ubicacionAdapter: UbicacionOrmAdapter,
   ) {}
 
   async execute(expedienteId: string) {
-    const [historiaOral, elementos, conservacion, datosTecnicos, aval] = await Promise.all([
+    const [historiaOral, elementos, conservacion, datosTecnicos, aval, ubicacion] = await Promise.all([
       this.historiaOralAdapter.findByExpedienteId(expedienteId),
       this.elementoRepo.findByExpedienteId(expedienteId),
       this.conservacionRepo.findByExpedienteId(expedienteId),
       this.datosTecnicosRepo.findByExpedienteId(expedienteId),
       this.avalRepo.findByExpedienteId(expedienteId),
+      this.ubicacionAdapter.findByExpedienteId(expedienteId),
     ]);
 
-    return { historiaOral, elementos, conservacion, datosTecnicos, aval };
+    return { historiaOral, elementos, conservacion, datosTecnicos, aval, ubicacion };
   }
 }

@@ -8,7 +8,6 @@ import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
 import { CargarArchivoMultimediaUseCase } from '../../../application/use-cases/cargar-archivo-multimedia.use-case';
 import { CargarFichaPDFUseCase } from '../../../application/use-cases/cargar-ficha-pdf.use-case';
-import { FuncionalidadNoDisponibleException } from '../../../../../shared/exceptions/domain.exceptions';
 
 @Controller('expedientes')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -22,11 +21,11 @@ export class MultimediaController {
   @Roles('Investigador', 'AutoridadIndigena')
   @UseInterceptors(FilesInterceptor('archivos'))
   cargarArchivos(
-    @Param('id') _id: string,
-    @UploadedFiles() _archivos: Express.Multer.File[],
-    @Request() _req: any,
+    @Param('id') id: string,
+    @UploadedFiles() archivos: Express.Multer.File[],
+    @Request() req: any,
   ) {
-    throw new FuncionalidadNoDisponibleException('CU-18');
+    return this.cargarArchivoMultimediaUseCase.execute(id, archivos ?? [], req.user.id);
   }
 
   @Post(':id/ficha-pdf')

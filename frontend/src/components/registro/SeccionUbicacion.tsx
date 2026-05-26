@@ -16,10 +16,29 @@ L.Icon.Default.mergeOptions({
 const TIPOS_PROPIEDAD = ['ejidal', 'comunal', 'privada', 'federal', 'otro'] as const;
 const TIPOS_GEO = ['punto', 'linea', 'poligono'] as const;
 
+interface InitialUbicacion {
+  estado?: string | null;
+  municipio?: string | null;
+  localidad?: string | null;
+  tipoPropiedad?: string | null;
+  pobladosProximos?: string | null;
+  tipoGeorreferencia?: string | null;
+  latDecimal?: number | null;
+  lngDecimal?: number | null;
+  latGMS?: string | null;
+  lngGMS?: string | null;
+  altura?: number | null;
+  area?: number | null;
+  utm?: string | null;
+  puntosPoligonal?: PuntoPoligonal[];
+  croquisBase64?: string | null;
+}
+
 interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
+  initialData?: InitialUbicacion;
 }
 
 interface PuntoPoligonal {
@@ -38,33 +57,41 @@ function MarkerClick({ onMapClick }: { onMapClick: (lat: number, lng: number) =>
   return null;
 }
 
-export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior }: Props) {
+export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
   const [form, setForm] = useState({
-    estado: '',
-    municipio: '',
-    localidad: '',
-    tipoPropiedad: '' as typeof TIPOS_PROPIEDAD[number] | '',
-    pobladosProximos: '',
-    tipoGeorreferencia: 'punto' as typeof TIPOS_GEO[number],
-    latDecimal: '' as string,
-    lngDecimal: '' as string,
-    latGMS: '',
-    lngGMS: '',
-    altura: '',
-    area: '',
-    utm: '',
-    croquisBase64: '',
+    estado: initialData?.estado ?? '',
+    municipio: initialData?.municipio ?? '',
+    localidad: initialData?.localidad ?? '',
+    tipoPropiedad: (initialData?.tipoPropiedad ?? '') as typeof TIPOS_PROPIEDAD[number] | '',
+    pobladosProximos: initialData?.pobladosProximos ?? '',
+    tipoGeorreferencia: (initialData?.tipoGeorreferencia ?? 'punto') as typeof TIPOS_GEO[number],
+    latDecimal: initialData?.latDecimal != null ? String(initialData.latDecimal) : '',
+    lngDecimal: initialData?.lngDecimal != null ? String(initialData.lngDecimal) : '',
+    latGMS: initialData?.latGMS ?? '',
+    lngGMS: initialData?.lngGMS ?? '',
+    altura: initialData?.altura != null ? String(initialData.altura) : '',
+    area: initialData?.area != null ? String(initialData.area) : '',
+    utm: initialData?.utm ?? '',
+    croquisBase64: initialData?.croquisBase64 ?? '',
   });
 
   const [municipios, setMunicipios] = useState<string[]>([]);
-  const [marker, setMarker] = useState<[number, number] | null>(null);
-  const [puntosPoligonal, setPuntosPoligonal] = useState<PuntoPoligonal[]>([]);
+  const initMarker: [number, number] | null =
+    initialData?.latDecimal != null && initialData?.lngDecimal != null
+      ? [Number(initialData.latDecimal), Number(initialData.lngDecimal)]
+      : null;
+  const [marker, setMarker] = useState<[number, number] | null>(initMarker);
+  const [puntosPoligonal, setPuntosPoligonal] = useState<PuntoPoligonal[]>(initialData?.puntosPoligonal ?? []);
   const [guardando, setGuardando] = useState(false);
 
+  const prevEstadoRef = useState(form.estado)[0];
   useEffect(() => {
     setMunicipios(getMunicipios(form.estado));
-    setForm((f) => ({ ...f, municipio: '' }));
   }, [form.estado]);
+
+  const handleEstadoChange = (val: string) => {
+    setForm((f) => ({ ...f, estado: val, municipio: '' }));
+  };
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -126,7 +153,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="field">
           <label>Estado<span className="required">*</span></label>
-          <select className="select" value={form.estado} onChange={(e) => set('estado', e.target.value)} required>
+          <select className="select" value={form.estado} onChange={(e) => handleEstadoChange(e.target.value)} required>
             <option value="">Seleccionar Estado</option>
             {ESTADOS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>

@@ -28,7 +28,11 @@ interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
-  initialData?: { historiaRelatos?: string };
+  initialData?: {
+    historiaRelatos?: string | null;
+    informantes?: Array<{ nombre: string; procedencia?: string; cargoRol?: string }>;
+    rituales?: Array<{ tipo: string; tipoPersonalizado?: string; nombre: string; temporalidad?: string; descripcion?: string }>;
+  };
 }
 
 const INFORMANTE_VACIO: Informante = { nombre: '', procedencia: '', cargoRol: '' };
@@ -49,8 +53,22 @@ function fileToArchivo(file: File): Promise<ArchivoMedia> {
 
 export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
   const [historiaRelatos, setHistoriaRelatos] = useState(initialData?.historiaRelatos ?? '');
-  const [informantes, setInformantes] = useState<Informante[]>([{ ...INFORMANTE_VACIO }]);
-  const [rituales, setRituales] = useState<Ritual[]>([]);
+  const [informantes, setInformantes] = useState<Informante[]>(
+    initialData?.informantes?.length
+      ? initialData.informantes.map((i) => ({ nombre: i.nombre, procedencia: i.procedencia ?? '', cargoRol: i.cargoRol ?? '' }))
+      : [{ ...INFORMANTE_VACIO }],
+  );
+  const [rituales, setRituales] = useState<Ritual[]>(
+    initialData?.rituales?.length
+      ? initialData.rituales.map((r) => ({
+          tipo: (TIPOS_RITUAL as readonly string[]).includes(r.tipo) ? r.tipo as typeof TIPOS_RITUAL[number] : 'otro',
+          tipoPersonalizado: r.tipoPersonalizado ?? '',
+          nombre: r.nombre,
+          temporalidad: r.temporalidad ?? '',
+          descripcion: r.descripcion ?? '',
+        }))
+      : [],
+  );
   const [archivos, setArchivos] = useState<ArchivoMedia[]>([]);
   const [guardando, setGuardando] = useState(false);
 

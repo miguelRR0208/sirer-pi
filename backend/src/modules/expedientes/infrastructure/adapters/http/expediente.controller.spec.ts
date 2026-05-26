@@ -45,6 +45,7 @@ describe('ExpedienteController', () => {
       { execute: jest.fn() }         as any,
       { execute: mockPublicar }      as any,
       { execute: mockDespublicar }   as any,
+      { upsert: jest.fn(), findByExpedienteId: jest.fn() } as any,
     );
     jest.clearAllMocks();
   });

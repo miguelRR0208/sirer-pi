@@ -23,6 +23,7 @@ function buildController(): ExpedienteController {
     { execute: noop } as any,
     { execute: noop } as any,
     { execute: noop } as any,
+    { upsert: noop, findByExpedienteId: noop } as any,
   );
 }
 

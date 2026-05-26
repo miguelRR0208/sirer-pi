@@ -28,7 +28,9 @@ import { EditarConservacionDto } from '../../../application/dto/editar-conservac
 import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-tecnicos.dto';
 import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
+import { UbicacionOrmAdapter, UbicacionInput } from '../persistence/ubicacion.typeorm-adapter';
 import { IsIn } from 'class-validator';
+import { v4 as uuidv4 } from 'uuid';
 
 class CambiarEstadoDto {
   @IsIn(['Borrador'])
@@ -53,6 +55,7 @@ export class ExpedienteController {
     private readonly obtenerSeccionesExpedienteUseCase: ObtenerSeccionesExpedienteUseCase,
     private readonly publicarExpedienteUseCase: PublicarExpedienteUseCase,
     private readonly despublicarExpedienteUseCase: DespublicarExpedienteUseCase,
+    private readonly ubicacionAdapter: UbicacionOrmAdapter,
   ) {}
 
   @Post()
@@ -115,6 +118,15 @@ export class ExpedienteController {
     @Body() dto: CambiarEstadoDto,
   ) {
     return this.cambiarEstadoExpedienteUseCase.execute(id, dto.estado);
+  }
+
+  @Patch(':id/ubicacion')
+  @Roles('Investigador', 'AutoridadIndigena')
+  async editarUbicacion(
+    @Param('id') id: string,
+    @Body() body: UbicacionInput,
+  ) {
+    return this.ubicacionAdapter.upsert(id, { ...body, id: body.id ?? uuidv4() });
   }
 
   @Patch(':id/historia-oral')

@@ -8,6 +8,7 @@ import SeccionHistoriaOral from '../../components/registro/SeccionHistoriaOral';
 import SeccionElementos from '../../components/registro/SeccionElementos';
 import SeccionConservacion from '../../components/registro/SeccionConservacion';
 import SeccionTecnicos from '../../components/registro/SeccionTecnicos';
+import SeccionMultimedia from '../../components/registro/SeccionMultimedia';
 import SeccionFichaPDF from '../../components/registro/SeccionFichaPDF';
 import type { Expediente } from '../../types';
 
@@ -115,6 +116,7 @@ export default function EditarExpediente() {
             expedienteId={id}
             onSiguiente={handleSiguiente}
             onAnterior={handleAnterior}
+            initialData={secciones?.ubicacion ?? undefined}
           />
         )}
         {paso === 2 && (
@@ -122,7 +124,11 @@ export default function EditarExpediente() {
             expedienteId={id}
             onSiguiente={handleSiguiente}
             onAnterior={handleAnterior}
-            initialData={{ historiaRelatos: secciones?.historiaOral?.historiaRelatos }}
+            initialData={{
+              historiaRelatos: secciones?.historiaOral?.historiaRelatos,
+              informantes: secciones?.historiaOral?.informantes,
+              rituales: secciones?.historiaOral?.rituales,
+            }}
           />
         )}
         {paso === 3 && (
@@ -150,23 +156,11 @@ export default function EditarExpediente() {
           />
         )}
         {paso === 6 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 7 — Archivos Multimedia</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '32px 24px', textAlign: 'center' }}>
-              <span className="material-icons" style={{ fontSize: 40, color: 'var(--color-text-muted)' }}>schedule</span>
-              <div style={{ fontWeight: 600, fontSize: 15 }}>Carga de archivos multimedia — Próxima Iteración</div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 6, padding: '8px 16px' }}>
-                <strong>CU-18</strong> — Carga de fotos, audio y video: programado para el siguiente sprint
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-              <button type="button" className="btn btn-secondary" onClick={handleAnterior}>Anterior</button>
-              <button type="button" className="btn btn-primary" onClick={handleSiguiente}>
-                Siguiente: Ficha PDF
-                <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
-              </button>
-            </div>
-          </div>
+          <SeccionMultimedia
+            expedienteId={id}
+            onSiguiente={handleSiguiente}
+            onAnterior={handleAnterior}
+          />
         )}
         {paso === 7 && (
           <SeccionFichaPDF expedienteId={id} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />
