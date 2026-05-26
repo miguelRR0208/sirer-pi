@@ -13,7 +13,8 @@ export class AvalOrmAdapter implements AvalRepositoryPort {
   ) {}
 
   async upsert(expedienteId: string, aval: AvalComunitario): Promise<AvalComunitario> {
-    const orm = this.repo.create({ ...aval, expedienteId });
+    const existing = await this.repo.findOne({ where: { expedienteId } });
+    const orm = this.repo.create({ ...aval, id: existing?.id ?? aval.id, expedienteId });
     const saved = await this.repo.save(orm);
     return Object.assign(new AvalComunitario(), saved);
   }

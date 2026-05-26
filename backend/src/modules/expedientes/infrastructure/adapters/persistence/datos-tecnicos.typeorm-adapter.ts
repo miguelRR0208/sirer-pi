@@ -13,7 +13,8 @@ export class DatosTecnicosOrmAdapter implements DatosTecnicosRepositoryPort {
   ) {}
 
   async upsert(expedienteId: string, datos: DatosTecnicos): Promise<DatosTecnicos> {
-    const orm = this.repo.create({ ...datos, expedienteId });
+    const existing = await this.repo.findOne({ where: { expedienteId } });
+    const orm = this.repo.create({ ...datos, id: existing?.id ?? datos.id, expedienteId });
     const saved = await this.repo.save(orm);
     return Object.assign(new DatosTecnicos(), saved);
   }
