@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { expedientesApi } from '../../api/expedientes';
+import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 const TIPOS_RITUAL = ['peregrinacion', 'fiesta', 'ceremonia', 'rito', 'ofrenda', 'recoleccion', 'caceria', 'campamentos', 'otro'] as const;
 
@@ -178,6 +179,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
       {/* Archivos audio/video */}
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Archivos de Audio y Video</h3>
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="historiaOral" label="Grabaciones" />
         <input
           type="file"
           accept="audio/*,video/*"

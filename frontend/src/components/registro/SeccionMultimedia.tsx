@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { expedientesApi } from '../../api/expedientes';
+import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 interface Props {
   expedienteId: string;
@@ -43,6 +44,8 @@ export default function SeccionMultimedia({ expedienteId, onSiguiente, onAnterio
         <span className="material-icons" style={{ fontSize: 16 }}>info</span>
         Formatos aceptados: JPG, PNG, MP3, WAV, MP4 — Tamaño máximo por archivo: 500 MB
       </div>
+
+      <GestorArchivosExistentes expedienteId={expedienteId} seccion={null} label="Archivos multimedia" />
 
       <div
         style={{

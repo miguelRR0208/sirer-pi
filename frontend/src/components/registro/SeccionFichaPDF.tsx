@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { expedientesApi } from '../../api/expedientes';
 
 interface Props {
@@ -10,10 +10,29 @@ interface Props {
 export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior }: Props) {
   const [archivo, setArchivo] = useState<File | null>(null);
   const [subiendo, setSubiendo] = useState(false);
+  const [fichaExistente, setFichaExistente] = useState<{ id: string; nombre: string } | null>(null);
+  const [eliminandoFicha, setEliminandoFicha] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    expedientesApi.listarMultimedia(expedienteId)
+      .then((all) => {
+        const ficha = all.find((a) => a.tipo === 'ficha_pdf');
+        setFichaExistente(ficha ? { id: ficha.id, nombre: ficha.nombre } : null);
+      })
+      .catch(() => null);
+  }, [expedienteId]);
 
   const handleSeleccionar = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) setArchivo(e.target.files[0]);
+  };
+
+  const handleEliminarFicha = async () => {
+    if (!fichaExistente) return;
+    setEliminandoFicha(true);
+    await expedientesApi.eliminarMultimedia(expedienteId, fichaExistente.id).catch(() => null);
+    setFichaExistente(null);
+    setEliminandoFicha(false);
   };
 
   const handleFinalizar = async () => {
@@ -27,7 +46,7 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 7 — Ficha Técnica</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 8 — Ficha Técnica</h2>
 
       <div className="alert alert-error" style={{ background: '#FEF2F2', color: '#7F1D1D', border: '1px solid #FCA5A5' }}>
         <span className="material-icons" style={{ fontSize: 16, color: '#DC2626' }}>lock</span>
@@ -38,13 +57,32 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>Estado actual del expediente:</span>
-        <span className="badge badge-revision">En proceso</span>
-      </div>
+      {fichaExistente && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#F0FDF4', border: '1px solid #A7F3D0', borderRadius: 8, padding: '12px 16px' }}>
+          <span className="material-icons" style={{ color: '#059669', fontSize: 22 }}>check_circle</span>
+          <div style={{ flex: 1 }}>
+            <p style={{ fontSize: 13, fontWeight: 500, margin: 0 }}>Ficha actual: {fichaExistente.nombre}</p>
+            <p style={{ fontSize: 11, color: '#6B7280', margin: 0 }}>Sube un nuevo archivo para reemplazarla, o elimínala primero</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ fontSize: 12, color: '#DC2626', borderColor: '#FECACA' }}
+            onClick={handleEliminarFicha}
+            disabled={eliminandoFicha}
+          >
+            {eliminandoFicha
+              ? <span className="spinner" style={{ width: 12, height: 12 }} />
+              : <span className="material-icons" style={{ fontSize: 14 }}>delete</span>}
+            Eliminar
+          </button>
+        </div>
+      )}
 
       <div className="card">
-        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Subir ficha técnica firmada</h3>
+        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+          {fichaExistente ? 'Subir nueva ficha técnica' : 'Subir ficha técnica firmada'}
+        </h3>
         <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 16 }}>
           Formatos aceptados: PDF, JPG, PNG. El archivo debe ser legible y contener las firmas originales.
         </p>

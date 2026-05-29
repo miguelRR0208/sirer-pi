@@ -25,9 +25,7 @@ export class MultimediaController {
   @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   async listarMultimedia(@Param('id') id: string) {
     const archivos = await this.multimediaRepo.findByExpedienteId(id);
-    return archivos
-      .filter((a) => a.tipo !== 'ficha_pdf')
-      .map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, seccion: a.seccion ?? null, tamanoBytes: a.tamanoBytes }));
+    return archivos.map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, seccion: a.seccion ?? null, tamanoBytes: a.tamanoBytes }));
   }
 
   @Get(':id/multimedia/:archivoId')
@@ -74,7 +72,7 @@ export class MultimediaController {
   @Roles('Investigador', 'AutoridadIndigena')
   async eliminarArchivo(@Param('id') id: string, @Param('archivoId') archivoId: string) {
     const archivos = await this.multimediaRepo.findByExpedienteId(id);
-    const archivo = archivos.find((a) => a.id === archivoId && a.tipo !== 'ficha_pdf');
+    const archivo = archivos.find((a) => a.id === archivoId);
     if (!archivo) throw new NotFoundException('Archivo no encontrado');
     await this.multimediaRepo.delete(archivoId);
   }
