@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { portalApi, type DetallePublicoCompleto, type MultimediaPublico } from '../../api/portal';
+import { API_BASE } from '../../api/client';
 
 function Campo({ label, value }: { label: string; value?: string | number | null }) {
   if (!value && value !== 0) return null;
@@ -30,7 +31,7 @@ function GaleriaPublica({ archivos, registroId, titulo }: { archivos: Multimedia
   const actual = archivos[idx];
   const esVideo = actual.mimeType.startsWith('video/');
   const esAudio = actual.mimeType.startsWith('audio/');
-  const url = `/api/catalogo/${registroId}/multimedia/${actual.id}`;
+  const url = `${API_BASE}/catalogo/${registroId}/multimedia/${actual.id}`;
   return (
     <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
       {titulo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', marginBottom: 10 }}>{titulo} ({archivos.length})</span>}

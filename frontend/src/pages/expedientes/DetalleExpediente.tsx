@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { expedientesApi } from '../../api/expedientes';
+import { API_BASE } from '../../api/client';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAuth } from '../../hooks/useAuth';
@@ -72,7 +73,7 @@ function GaleriaMultimedia({ archivos, expedienteId, titulo }: { archivos: Archi
   const actual = archivos[idx];
   const esVideo = actual.mimeType.startsWith('video/');
   const esAudio = actual.mimeType.startsWith('audio/');
-  const url = `/api/expedientes/${expedienteId}/multimedia/${actual.id}`;
+  const url = `${API_BASE}/expedientes/${expedienteId}/multimedia/${actual.id}`;
 
   return (
     <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
@@ -106,7 +107,7 @@ function GaleriaMultimedia({ archivos, expedienteId, titulo }: { archivos: Archi
           {archivos.map((a, i) => {
             const esVid = a.mimeType.startsWith('video/');
             const esAud = a.mimeType.startsWith('audio/');
-            const thumbUrl = `/api/expedientes/${expedienteId}/multimedia/${a.id}`;
+            const thumbUrl = `${API_BASE}/expedientes/${expedienteId}/multimedia/${a.id}`;
             return (
               <div key={a.id} onClick={() => setIdx(i)}
                 style={{ flexShrink: 0, width: 64, height: 48, borderRadius: 5, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
