@@ -1,6 +1,6 @@
 import {
   Controller, Post, Get, Delete, Param, UseGuards, Request, Inject,
-  UseInterceptors, UploadedFile, UploadedFiles, Res, NotFoundException,
+  UseInterceptors, UploadedFile, UploadedFiles, Res, NotFoundException, HttpCode,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
@@ -55,6 +55,16 @@ export class MultimediaController {
     @Request() req: any,
   ) {
     return this.cargarArchivoMultimediaUseCase.execute(id, archivos ?? [], req.user.id);
+  }
+
+  @Delete(':id/multimedia/:archivoId')
+  @HttpCode(204)
+  @Roles('Investigador', 'AutoridadIndigena')
+  async eliminarArchivo(@Param('id') id: string, @Param('archivoId') archivoId: string) {
+    const archivos = await this.multimediaRepo.findByExpedienteId(id);
+    const archivo = archivos.find((a) => a.id === archivoId && a.tipo !== 'ficha_pdf');
+    if (!archivo) throw new NotFoundException('Archivo no encontrado');
+    await this.multimediaRepo.delete(archivoId);
   }
 
   @Post(':id/ficha-pdf')
