@@ -8,7 +8,6 @@ import SeccionHistoriaOral from '../../components/registro/SeccionHistoriaOral';
 import SeccionElementos from '../../components/registro/SeccionElementos';
 import SeccionConservacion from '../../components/registro/SeccionConservacion';
 import SeccionTecnicos from '../../components/registro/SeccionTecnicos';
-import SeccionMultimedia from '../../components/registro/SeccionMultimedia';
 import SeccionFichaPDF from '../../components/registro/SeccionFichaPDF';
 import type { Expediente } from '../../types';
 
@@ -19,7 +18,6 @@ const PASOS = [
   { label: 'Elementos' },
   { label: 'Conserv.' },
   { label: 'Técnicos' },
-  { label: 'Multimedia' },
   { label: 'Ficha PDF' },
 ];
 
@@ -81,7 +79,7 @@ export default function EditarExpediente() {
     navigate(`/expedientes/${id}`);
   };
 
-  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 7));
+  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 6));
   const handleAnterior = () => setPaso((p) => Math.max(p - 1, 0));
   const handleCambiarPaso = (i: number) => setPaso(i);
 
@@ -167,13 +165,6 @@ export default function EditarExpediente() {
           />
         )}
         {paso === 6 && (
-          <SeccionMultimedia
-            expedienteId={id}
-            onSiguiente={handleSiguiente}
-            onAnterior={handleAnterior}
-          />
-        )}
-        {paso === 7 && (
           <SeccionFichaPDF expedienteId={id} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />
         )}
       </div>

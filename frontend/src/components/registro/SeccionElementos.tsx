@@ -64,8 +64,9 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
+    const elementosValidos = elementos.filter((el) => el.tipo && el.forma);
     const payload = {
-      elementos: elementos.map((el) => ({
+      elementos: elementosValidos.map((el) => ({
         tipo: el.tipo,
         forma: el.forma,
         ...(el.ancestroDeidad && { ancestroDeidad: el.ancestroDeidad }),
@@ -73,7 +74,6 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
         ...(el.caracteristicas && { caracteristicas: el.caracteristicas }),
         ...(el.medidasLongAlt && { medidasLongAlt: el.medidasLongAlt }),
       })),
-      ...(fotoBase64 && { fotoCroquisBase64: fotoBase64 }),
     };
     await expedientesApi.editarElementos(expedienteId, payload).catch(() => null);
     setGuardando(false);

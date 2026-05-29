@@ -15,7 +15,7 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
     riesgosHumanos: initialData?.riesgosHumanos ?? '',
     riesgosNaturales: initialData?.riesgosNaturales ?? '',
   });
-  const [fotos, setFotos] = useState<Array<{ nombre: string; base64: string }>>([]);
+  const [fotos, setFotos] = useState<Array<{ nombre: string; base64: string; mimeType: string }>>([]);
   const [guardando, setGuardando] = useState(false);
 const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -24,7 +24,7 @@ const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
     files.forEach((file) => {
       const reader = new FileReader();
       reader.onload = () =>
-        setFotos((prev) => [...prev, { nombre: file.name, base64: reader.result as string }]);
+        setFotos((prev) => [...prev, { nombre: file.name, base64: reader.result as string, mimeType: file.type }]);
       reader.readAsDataURL(file);
     });
   };
@@ -36,7 +36,9 @@ const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
     setGuardando(true);
     const payload = {
       ...form,
-      evidencias: fotos.length ? fotos.map((f) => ({ nombre: f.nombre, contenidoBase64: f.base64 })) : undefined,
+      fotosEvidencia: fotos.length
+        ? fotos.map((f) => ({ nombre: f.nombre, mimeType: f.mimeType, contenidoBase64: f.base64, tamanoBytes: 0 }))
+        : undefined,
     };
     await expedientesApi.editarConservacion(expedienteId, payload).catch(() => null);
     setGuardando(false);
