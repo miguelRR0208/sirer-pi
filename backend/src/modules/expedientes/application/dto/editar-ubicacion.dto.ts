@@ -23,5 +23,4 @@ export class EditarUbicacionDto {
   @IsOptional() @IsNumber() @Type(() => Number) area?: number;
   @IsOptional() @IsString() utm?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PuntoPoligonalDto) puntosPoligonal?: PuntoPoligonalDto[];
-  @IsOptional() @IsString() croquisBase64?: string;
 }

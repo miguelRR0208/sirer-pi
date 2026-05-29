@@ -17,13 +17,6 @@ interface Ritual {
   descripcion: string;
 }
 
-interface ArchivoMedia {
-  nombre: string;
-  mimeType: string;
-  tamanoBytes: number;
-  contenidoBase64: string;
-}
-
 interface Props {
   expedienteId: string;
   onSiguiente: () => void;
@@ -37,19 +30,6 @@ interface Props {
 
 const INFORMANTE_VACIO: Informante = { nombre: '', procedencia: '', cargoRol: '' };
 const RITUAL_VACIO: Ritual = { tipo: '', tipoPersonalizado: '', nombre: '', temporalidad: '', descripcion: '' };
-
-function fileToArchivo(file: File): Promise<ArchivoMedia> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({
-      nombre: file.name,
-      mimeType: file.type,
-      tamanoBytes: file.size,
-      contenidoBase64: reader.result as string,
-    });
-    reader.readAsDataURL(file);
-  });
-}
 
 export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
   const [historiaRelatos, setHistoriaRelatos] = useState(initialData?.historiaRelatos ?? '');
@@ -69,8 +49,9 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
         }))
       : [],
   );
-  const [archivos, setArchivos] = useState<ArchivoMedia[]>([]);
+  const [archivos, setArchivos] = useState<File[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
 
   const addInformante = () => setInformantes((arr) => [...arr, { ...INFORMANTE_VACIO }]);
   const editInformante = (i: number, k: keyof Informante, v: string) =>
@@ -84,10 +65,9 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
   const removeRitual = (i: number) =>
     setRituales((arr) => arr.filter((_, idx) => idx !== i));
 
-  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    const converted = await Promise.all(files.map(fileToArchivo));
-    setArchivos((prev) => [...prev, ...converted]);
+    setArchivos((prev) => [...prev, ...files]);
   };
 
   const removeArchivo = (i: number) =>
@@ -96,6 +76,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
+    setError('');
     const payload: Record<string, unknown> = {
       historiaRelatos: historiaRelatos || undefined,
       informantes: informantes.filter((inf) => inf.nombre.trim()).map((inf) => ({
@@ -110,16 +91,24 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
         ...(r.temporalidad && { temporalidad: r.temporalidad }),
         ...(r.descripcion && { descripcion: r.descripcion }),
       })),
-      archivosAudioVideo: archivos.length ? archivos : undefined,
     };
-    await expedientesApi.editarHistoriaOral(expedienteId, payload).catch(() => null);
-    setGuardando(false);
-    onSiguiente();
+    try {
+      await expedientesApi.editarHistoriaOral(expedienteId, payload);
+      if (archivos.length > 0) {
+        await expedientesApi.cargarMultimedia(expedienteId, archivos);
+      }
+      onSiguiente();
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? 'Error al guardar historia oral');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 3 — Historia Oral y Rituales</h2>
+      {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '8px 12px', background: '#FEF2F2', borderRadius: 6 }}>{error}</p>}
 
       <div className="field">
         <label>Narración / Historia Oral del Lugar</label>
@@ -201,9 +190,9 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
             {archivos.map((a, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#F3F4F6', borderRadius: 6, padding: '6px 10px' }}>
                 <span className="material-icons" style={{ fontSize: 16, color: '#6B7280' }}>
-                  {a.mimeType.startsWith('video') ? 'videocam' : 'mic'}
+                  {a.type.startsWith('video') ? 'videocam' : 'mic'}
                 </span>
-                <span style={{ fontSize: 12, flex: 1 }}>{a.nombre} ({(a.tamanoBytes / 1024).toFixed(0)} KB)</span>
+                <span style={{ fontSize: 12, flex: 1 }}>{a.name} ({(a.size / 1024).toFixed(0)} KB)</span>
                 <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px' }} onClick={() => removeArchivo(i)}>
                   <span className="material-icons" style={{ fontSize: 14 }}>close</span>
                 </button>

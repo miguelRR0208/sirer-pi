@@ -15,18 +15,14 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
     riesgosHumanos: initialData?.riesgosHumanos ?? '',
     riesgosNaturales: initialData?.riesgosNaturales ?? '',
   });
-  const [fotos, setFotos] = useState<Array<{ nombre: string; base64: string; mimeType: string }>>([]);
+  const [fotos, setFotos] = useState<File[]>([]);
   const [guardando, setGuardando] = useState(false);
-const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [error, setError] = useState('');
+  const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const handleFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () =>
-        setFotos((prev) => [...prev, { nombre: file.name, base64: reader.result as string, mimeType: file.type }]);
-      reader.readAsDataURL(file);
-    });
+    setFotos((prev) => [...prev, ...files]);
   };
 
   const removeFoto = (i: number) => setFotos((prev) => prev.filter((_, idx) => idx !== i));
@@ -34,20 +30,24 @@ const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    const payload = {
-      ...form,
-      fotosEvidencia: fotos.length
-        ? fotos.map((f) => ({ nombre: f.nombre, mimeType: f.mimeType, contenidoBase64: f.base64, tamanoBytes: 0 }))
-        : undefined,
-    };
-    await expedientesApi.editarConservacion(expedienteId, payload).catch(() => null);
-    setGuardando(false);
-    onSiguiente();
+    setError('');
+    try {
+      await expedientesApi.editarConservacion(expedienteId, { ...form });
+      if (fotos.length > 0) {
+        await expedientesApi.cargarMultimedia(expedienteId, fotos);
+      }
+      onSiguiente();
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? 'Error al guardar conservación');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 5 — Estado de Conservación y Riesgos</h2>
+      {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '8px 12px', background: '#FEF2F2', borderRadius: 6 }}>{error}</p>}
 
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Daños</h3>
@@ -85,7 +85,7 @@ const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             {fotos.map((f, i) => (
               <div key={i} style={{ position: 'relative' }}>
-                <img src={f.base64} alt={f.nombre} style={{ width: 100, height: 80, objectFit: 'cover', borderRadius: 6 }} />
+                <img src={URL.createObjectURL(f)} alt={f.name} style={{ width: 100, height: 80, objectFit: 'cover', borderRadius: 6 }} />
                 <button
                   type="button"
                   onClick={() => removeFoto(i)}

@@ -10,8 +10,6 @@ export class EditarHistoriaOralUseCase {
   constructor(
     @Inject('ExpedienteRepositoryPort')
     private readonly expedienteRepo: ExpedienteRepositoryPort,
-    @Inject('MultimediaRepositoryPort')
-    private readonly multimediaRepo: any,
     private readonly domainService: ExpedienteDomainService,
     private readonly historiaOralAdapter: HistoriaOralAdapter,
   ) {}
@@ -30,20 +28,6 @@ export class EditarHistoriaOralUseCase {
       input.rituales ?? [],
     );
 
-    let archivosGuardados = 0;
-    if (input.archivosAudioVideo?.length) {
-      for (const archivo of input.archivosAudioVideo) {
-        await this.multimediaRepo.save(id, {
-          nombre: archivo.nombre,
-          mimeType: archivo.mimeType,
-          tamanoBytes: archivo.tamanoBytes,
-          contenido: Buffer.from(archivo.contenidoBase64, 'base64'),
-          tipo: 'audio',
-        });
-        archivosGuardados++;
-      }
-    }
-
-    return { expedienteId: id, archivosGuardados };
+    return { expedienteId: id };
   }
 }
