@@ -16,7 +16,6 @@ const mockExpedienteRepo = {
   darDeBaja: jest.fn(),
 };
 
-const mockMultimediaRepo = { save: jest.fn() };
 const mockHistoriaOralAdapter = { guardarHistoriaOral: jest.fn() };
 
 describe('EditarHistoriaOralUseCase', () => {
@@ -32,7 +31,7 @@ describe('EditarHistoriaOralUseCase', () => {
 
   beforeEach(() => {
     domainService = new ExpedienteDomainService();
-    useCase = new EditarHistoriaOralUseCase(mockExpedienteRepo as any, mockMultimediaRepo as any, domainService, mockHistoriaOralAdapter as any);
+    useCase = new EditarHistoriaOralUseCase(mockExpedienteRepo as any, domainService, mockHistoriaOralAdapter as any);
     jest.clearAllMocks();
   });
 
@@ -47,7 +46,6 @@ describe('EditarHistoriaOralUseCase', () => {
     });
 
     expect(result.expedienteId).toBe('exp-1');
-    expect(result.archivosGuardados).toBe(0);
     expect(mockHistoriaOralAdapter.guardarHistoriaOral).toHaveBeenCalledTimes(1);
   });
 
