@@ -66,4 +66,10 @@ export const expedientesApi = {
     form.append('ficha', archivo);
     return client.post(`/expedientes/${id}/ficha-pdf`, form).then((r) => r.data);
   },
+
+  listarMultimedia: (id: string) =>
+    client.get<Array<{ id: string; nombre: string; mimeType: string; tipo: string; seccion: string | null; tamanoBytes: number }>>(`/expedientes/${id}/multimedia`).then((r) => r.data),
+
+  urlMultimedia: (expedienteId: string, archivoId: string) =>
+    `/api/expedientes/${expedienteId}/multimedia/${archivoId}`,
 };

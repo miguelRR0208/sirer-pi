@@ -1,17 +1,20 @@
 import { Controller, Get, Post, Query, Res, Inject, Param, NotFoundException, UseGuards, HttpCode } from '@nestjs/common';
 import { Response } from 'express';
 import * as ExcelJS from 'exceljs';
+import { IsOptional, IsString, IsNumber } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ExpedienteRepositoryPort } from '../../../../expedientes/domain/ports/expediente.repository-port';
 import { ObtenerSeccionesExpedienteUseCase } from '../../../../expedientes/application/use-cases/obtener-secciones-expediente.use-case';
+import { MultimediaRepositoryPort } from '../../../../multimedia/domain/ports/multimedia.repository-port';
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
 
 class BusquedaPublicaDto {
-  busqueda?: string;
-  comunidad?: string;
-  pagina?: number;
-  limite?: number;
+  @IsOptional() @IsString() busqueda?: string;
+  @IsOptional() @IsString() comunidad?: string;
+  @IsOptional() @IsNumber() @Type(() => Number) pagina?: number;
+  @IsOptional() @IsNumber() @Type(() => Number) limite?: number;
 }
 
 @Controller('catalogo')
@@ -20,6 +23,8 @@ export class CatalogoController {
     @Inject('ExpedienteRepositoryPort')
     private readonly expedienteRepo: ExpedienteRepositoryPort,
     private readonly obtenerSeccionesUseCase: ObtenerSeccionesExpedienteUseCase,
+    @Inject('MultimediaRepositoryPort')
+    private readonly multimediaRepo: MultimediaRepositoryPort,
   ) {}
 
   @Get()
@@ -55,6 +60,10 @@ export class CatalogoController {
     }
 
     const secciones = await this.obtenerSeccionesUseCase.execute(id);
+    const todosLosArchivos = await this.multimediaRepo.findByExpedienteId(id);
+    const multimedia = todosLosArchivos
+      .filter((a) => a.tipo !== 'ficha_pdf')
+      .map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, tamanoBytes: a.tamanoBytes }));
 
     return {
       id: expediente.id,
@@ -70,22 +79,18 @@ export class CatalogoController {
       fechaCreacion: expediente.fechaCreacion,
       fechaLevantamiento: expediente.fechaLevantamiento,
       comoSeLlega: expediente.comoSeLlega,
-      // Sección 3 — Historia Oral (pública)
       historiaOral: secciones.historiaOral ? {
         historiaRelatos: secciones.historiaOral.historiaRelatos,
         informantes: secciones.historiaOral.informantes ?? [],
         rituales: secciones.historiaOral.rituales ?? [],
       } : null,
-      // Sección 4 — Elementos Físicos (públicos)
       elementos: secciones.elementos ?? [],
-      // Sección 5 — Conservación (pública)
       conservacion: secciones.conservacion ? {
         danosHumanos: secciones.conservacion.danosHumanos,
         danosNaturales: secciones.conservacion.danosNaturales,
         riesgosHumanos: secciones.conservacion.riesgosHumanos,
         riesgosNaturales: secciones.conservacion.riesgosNaturales,
       } : null,
-      // Sección 6 — Datos Técnicos (públicos, sin aval/autoridades)
       datosTecnicos: secciones.datosTecnicos ? {
         fechaLevantamiento: secciones.datosTecnicos.fechaLevantamiento,
         horaInicio: secciones.datosTecnicos.horaInicio,
@@ -96,8 +101,29 @@ export class CatalogoController {
         integrantesEquipo: secciones.datosTecnicos.integrantesEquipo ?? [],
         comentariosFinales: secciones.datosTecnicos.comentariosFinales,
       } : null,
-      // Sección 2 (Ubicación geográfica) y Sección 8 (Aval/Ficha) NO se exponen
+      multimedia,
+      // Sección 2 (Ubicación) y Sección 8 (Aval/Ficha) NO se exponen
     };
+  }
+
+  @Get(':id/multimedia/:archivoId')
+  async servirMultimediaPublico(
+    @Param('id') id: string,
+    @Param('archivoId') archivoId: string,
+    @Res() res: Response,
+  ) {
+    const expediente = await this.expedienteRepo.findById(id);
+    if (!expediente || !expediente.publicado || expediente.estado === 'Eliminado') {
+      throw new NotFoundException('Registro no encontrado');
+    }
+    const archivos = await this.multimediaRepo.findByExpedienteId(id);
+    const archivo = archivos.find((a) => a.id === archivoId && a.tipo !== 'ficha_pdf');
+    if (!archivo) throw new NotFoundException('Archivo no encontrado');
+
+    res.setHeader('Content-Type', archivo.mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${archivo.nombre}"`);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.end(archivo.contenido);
   }
 
   @Post('generar')

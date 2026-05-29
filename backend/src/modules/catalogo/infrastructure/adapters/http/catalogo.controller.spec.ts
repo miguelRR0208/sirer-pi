@@ -13,7 +13,8 @@ describe('CatalogoController — portal público (CU-09/20)', () => {
   let controller: CatalogoController;
 
   beforeEach(() => {
-    controller = new CatalogoController(mockRepo as any, mockObtenerSecciones as any);
+    const mockMultimediaRepo = { findByExpedienteId: jest.fn().mockResolvedValue([]) };
+    controller = new CatalogoController(mockRepo as any, mockObtenerSecciones as any, mockMultimediaRepo as any);
     jest.clearAllMocks();
     mockObtenerSecciones.execute.mockResolvedValue({ historiaOral: null, elementos: [], conservacion: null, datosTecnicos: null, aval: null });
   });

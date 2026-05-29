@@ -1,13 +1,15 @@
 import {
-  Controller, Post, Delete, Param, UseGuards, Request,
-  UseInterceptors, UploadedFile, UploadedFiles,
+  Controller, Post, Get, Delete, Param, UseGuards, Request, Inject,
+  UseInterceptors, UploadedFile, UploadedFiles, Res, NotFoundException,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
 import { CargarArchivoMultimediaUseCase } from '../../../application/use-cases/cargar-archivo-multimedia.use-case';
 import { CargarFichaPDFUseCase } from '../../../application/use-cases/cargar-ficha-pdf.use-case';
+import { MultimediaRepositoryPort } from '../../../domain/ports/multimedia.repository-port';
 
 @Controller('expedientes')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -15,7 +17,34 @@ export class MultimediaController {
   constructor(
     private readonly cargarArchivoMultimediaUseCase: CargarArchivoMultimediaUseCase,
     private readonly cargarFichaPDFUseCase: CargarFichaPDFUseCase,
+    @Inject('MultimediaRepositoryPort')
+    private readonly multimediaRepo: MultimediaRepositoryPort,
   ) {}
+
+  @Get(':id/multimedia')
+  @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
+  async listarMultimedia(@Param('id') id: string) {
+    const archivos = await this.multimediaRepo.findByExpedienteId(id);
+    return archivos
+      .filter((a) => a.tipo !== 'ficha_pdf')
+      .map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, seccion: a.seccion ?? null, tamanoBytes: a.tamanoBytes }));
+  }
+
+  @Get(':id/multimedia/:archivoId')
+  @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
+  async servirArchivo(
+    @Param('id') id: string,
+    @Param('archivoId') archivoId: string,
+    @Res() res: Response,
+  ) {
+    const archivos = await this.multimediaRepo.findByExpedienteId(id);
+    const archivo = archivos.find((a) => a.id === archivoId && a.tipo !== 'ficha_pdf');
+    if (!archivo) throw new NotFoundException('Archivo no encontrado');
+    res.setHeader('Content-Type', archivo.mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${archivo.nombre}"`);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.end(archivo.contenido);
+  }
 
   @Post(':id/multimedia')
   @Roles('Investigador', 'AutoridadIndigena')

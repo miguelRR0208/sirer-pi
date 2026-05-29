@@ -42,6 +42,13 @@ export interface ElementoPublico {
   elementosLugar?: string | null;
 }
 
+export interface MultimediaPublico {
+  id: string;
+  nombre: string;
+  mimeType: string;
+  tipo: string;
+}
+
 export interface DetallePublicoCompleto extends RegistroPublico {
   alias?: string | null;
   nucleoAgrario?: string | null;
@@ -70,6 +77,7 @@ export interface DetallePublicoCompleto extends RegistroPublico {
     integrantesEquipo: string[];
     comentariosFinales?: string | null;
   } | null;
+  multimedia: MultimediaPublico[];
 }
 
 export const portalApi = {

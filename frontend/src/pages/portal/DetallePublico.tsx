@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { portalApi, type DetallePublicoCompleto } from '../../api/portal';
+import { portalApi, type DetallePublicoCompleto, type MultimediaPublico } from '../../api/portal';
 
 function Campo({ label, value }: { label: string; value?: string | number | null }) {
   if (!value && value !== 0) return null;
@@ -20,6 +20,54 @@ function SeccionCard({ titulo, icono, children }: { titulo: string; icono: strin
         {titulo}
       </h2>
       {children}
+    </div>
+  );
+}
+
+function GaleriaPublica({ archivos, registroId, titulo }: { archivos: MultimediaPublico[]; registroId: string; titulo?: string }) {
+  const [idx, setIdx] = useState(0);
+  if (!archivos.length) return null;
+  const actual = archivos[idx];
+  const esVideo = actual.mimeType.startsWith('video/');
+  const esAudio = actual.mimeType.startsWith('audio/');
+  const url = `/api/catalogo/${registroId}/multimedia/${actual.id}`;
+  return (
+    <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
+      {titulo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', marginBottom: 10 }}>{titulo} ({archivos.length})</span>}
+      <div style={{ background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: esAudio ? 80 : 260, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+        {esVideo && <video key={actual.id} controls style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} src={url} />}
+        {esAudio && <audio key={actual.id} controls style={{ width: '90%' }} src={url} />}
+        {!esVideo && !esAudio && <img key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} />}
+        {archivos.length > 1 && !esAudio && (
+          <>
+            <button onClick={() => setIdx((idx - 1 + archivos.length) % archivos.length)}
+              style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 32, height: 32, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span className="material-icons">chevron_left</span>
+            </button>
+            <button onClick={() => setIdx((idx + 1) % archivos.length)}
+              style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 32, height: 32, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span className="material-icons">chevron_right</span>
+            </button>
+          </>
+        )}
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 4 }}>{actual.nombre}{archivos.length > 1 ? ` — ${idx + 1}/${archivos.length}` : ''}</div>
+      {archivos.length > 1 && (
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 8 }}>
+          {archivos.map((a, i) => {
+            const esVid = a.mimeType.startsWith('video/');
+            const esAud = a.mimeType.startsWith('audio/');
+            return (
+              <div key={a.id} onClick={() => setIdx(i)}
+                style={{ flexShrink: 0, width: 60, height: 44, borderRadius: 4, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {esVid && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>videocam</span>}
+                {esAud && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>music_note</span>}
+                {!esVid && !esAud && <img src={`/api/catalogo/${registroId}/multimedia/${a.id}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -66,6 +114,9 @@ export default function DetallePublico() {
   }
 
   const tipoLabel = registro.tipoEspacioPersonalizado || registro.tipoEspacio || '';
+  const multimedia = registro.multimedia ?? [];
+  const fotosPublicas = multimedia.filter((a) => a.tipo === 'foto' || a.mimeType.startsWith('image/'));
+  const audiosVideos = multimedia.filter((a) => a.tipo === 'audio' || a.tipo === 'video' || a.mimeType.startsWith('audio/') || a.mimeType.startsWith('video/'));
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -139,6 +190,7 @@ export default function DetallePublico() {
               <p style={{ fontSize: 13, lineHeight: 1.7, marginTop: 6 }}>{registro.comoSeLlega}</p>
             </div>
           )}
+          <GaleriaPublica archivos={fotosPublicas} registroId={registro.id} titulo="Fotografías del sitio" />
         </SeccionCard>
 
         {/* Sección 3 — Historia Oral */}
@@ -189,6 +241,7 @@ export default function DetallePublico() {
                 </div>
               </div>
             )}
+            <GaleriaPublica archivos={audiosVideos} registroId={registro.id} titulo="Grabaciones de audio y video" />
           </SeccionCard>
         ) : null}
 

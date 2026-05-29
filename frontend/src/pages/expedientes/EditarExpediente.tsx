@@ -52,20 +52,31 @@ export default function EditarExpediente() {
       if (v !== '' && v !== null && v !== undefined) campos[k] = v;
     }
     if (Object.keys(campos).length > 0) {
-      await expedientesApi.editarDatosGenerales(id, campos).catch(() => null);
+      try {
+        await expedientesApi.editarDatosGenerales(id, campos);
+      } catch (e: any) {
+        setError(e?.response?.data?.mensaje ?? 'Error al guardar los datos generales');
+        return;
+      }
     }
     setPaso(1);
   };
 
   const handleGuardarBorrador = async (datos: object) => {
     if (!id) return;
+    setError('');
     const d = datos as Record<string, any>;
     const campos: Record<string, any> = {};
     for (const [k, v] of Object.entries(d)) {
       if (v !== '' && v !== null && v !== undefined) campos[k] = v;
     }
     if (Object.keys(campos).length > 0) {
-      await expedientesApi.editarDatosGenerales(id, campos).catch(() => null);
+      try {
+        await expedientesApi.editarDatosGenerales(id, campos);
+      } catch (e: any) {
+        setError(e?.response?.data?.mensaje ?? 'Error al guardar los datos generales');
+        return;
+      }
     }
     navigate(`/expedientes/${id}`);
   };

@@ -14,6 +14,7 @@ describe('MultimediaController — CU-18/CU-19', () => {
     controller = new MultimediaController(
       { execute: mockCargarMultimedia } as any,
       { execute: mockCargarFichaPDF } as any,
+      { findByExpedienteId: jest.fn().mockResolvedValue([]) } as any,
     );
     jest.clearAllMocks();
   });

@@ -52,7 +52,7 @@ export class ExpedienteDomainService {
   }
 
   validarEditable(exp: Expediente): void {
-    if (exp.estado === 'Completo' || exp.estado === 'Eliminado') {
+    if (exp.estado === 'Eliminado') {
       throw new ExpedienteNoEditableException();
     }
   }
