@@ -83,6 +83,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
   const [marker, setMarker] = useState<[number, number] | null>(initMarker);
   const [puntosPoligonal, setPuntosPoligonal] = useState<PuntoPoligonal[]>(initialData?.puntosPoligonal ?? []);
   const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState('');
 
   const prevEstadoRef = useState(form.estado)[0];
   useEffect(() => {
@@ -141,14 +142,20 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       puntosPoligonal: puntosPoligonal.length ? puntosPoligonal : undefined,
       croquisBase64: form.croquisBase64 || undefined,
     };
-    await expedientesApi.editarUbicacion(expedienteId, payload).catch(() => null);
-    setGuardando(false);
-    onSiguiente();
+    try {
+      await expedientesApi.editarUbicacion(expedienteId, payload);
+      onSiguiente();
+    } catch (e: any) {
+      setError(e?.response?.data?.message ?? 'Error al guardar ubicación');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 2 — Ubicación Geográfica</h2>
+      {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '8px 12px', background: '#FEF2F2', borderRadius: 6 }}>{error}</p>}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="field">

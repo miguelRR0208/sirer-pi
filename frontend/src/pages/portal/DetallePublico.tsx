@@ -63,7 +63,7 @@ function GaleriaPublica({ archivos, registroId, titulo }: { archivos: Multimedia
                 style={{ flexShrink: 0, width: 60, height: 44, borderRadius: 4, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {esVid && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>videocam</span>}
                 {esAud && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>music_note</span>}
-                {!esVid && !esAud && <img src={`/api/catalogo/${registroId}/multimedia/${a.id}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                {!esVid && !esAud && <img src={`${API_BASE}/catalogo/${registroId}/multimedia/${a.id}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
               </div>
             );
           })}
@@ -284,36 +284,6 @@ export default function DetallePublico() {
           </SeccionCard>
         )}
 
-        {/* Sección 6 — Datos Técnicos */}
-        {registro.datosTecnicos && (
-          <SeccionCard titulo="Datos Técnicos del Levantamiento" icono="engineering">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-              {registro.datosTecnicos.fechaLevantamiento && (
-                <Campo label="Fecha de levantamiento" value={new Date(registro.datosTecnicos.fechaLevantamiento).toLocaleDateString('es-MX')} />
-              )}
-              <Campo label="Hora inicio" value={registro.datosTecnicos.horaInicio} />
-              <Campo label="Hora fin" value={registro.datosTecnicos.horaFin} />
-              <Campo label="No. fotografías" value={registro.datosTecnicos.numeroFotografias} />
-              <Campo label="No. grabaciones" value={registro.datosTecnicos.numeroGrabaciones} />
-              <Campo label="Duración total grabaciones" value={registro.datosTecnicos.duracionTotalGrabaciones} />
-            </div>
-            {registro.datosTecnicos.integrantesEquipo.length > 0 && (
-              <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--color-border)' }}>
-                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Equipo de levantamiento</span>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-                  {registro.datosTecnicos.integrantesEquipo.map((integrante, i) => (
-                    <span key={i} className="badge" style={{ background: '#F3F4F6', color: 'var(--color-text-secondary)' }}>{integrante}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-            {registro.datosTecnicos.comentariosFinales && (
-              <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--color-border)' }}>
-                <Campo label="Comentarios finales" value={registro.datosTecnicos.comentariosFinales} />
-              </div>
-            )}
-          </SeccionCard>
-        )}
 
       </div>
 
