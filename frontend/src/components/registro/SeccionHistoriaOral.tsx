@@ -95,7 +95,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
     try {
       await expedientesApi.editarHistoriaOral(expedienteId, payload);
       if (archivos.length > 0) {
-        await expedientesApi.cargarMultimedia(expedienteId, archivos);
+        await expedientesApi.cargarMultimedia(expedienteId, archivos, 'historiaOral');
       }
       onSiguiente();
     } catch (err: any) {

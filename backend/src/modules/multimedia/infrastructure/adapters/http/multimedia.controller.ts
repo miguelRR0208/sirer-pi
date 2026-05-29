@@ -1,5 +1,5 @@
 import {
-  Controller, Post, Get, Delete, Param, UseGuards, Request, Inject,
+  Controller, Post, Get, Delete, Param, Query, UseGuards, Request, Inject,
   UseInterceptors, UploadedFile, UploadedFiles, Res, NotFoundException, HttpCode,
 } from '@nestjs/common';
 import { Response } from 'express';
@@ -53,8 +53,20 @@ export class MultimediaController {
     @Param('id') id: string,
     @UploadedFiles() archivos: Express.Multer.File[],
     @Request() req: any,
+    @Query('seccion') seccion?: string,
   ) {
-    return this.cargarArchivoMultimediaUseCase.execute(id, archivos ?? [], req.user.id);
+    return this.cargarArchivoMultimediaUseCase.execute(id, archivos ?? [], req.user.id, seccion);
+  }
+
+  @Get(':id/ficha-pdf')
+  @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
+  async servirFichaPDF(@Param('id') id: string, @Res() res: Response) {
+    const ficha = await this.multimediaRepo.findFichaByExpedienteId(id);
+    if (!ficha) throw new NotFoundException('Ficha PDF no encontrada');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${ficha.nombre}"`);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.end(ficha.contenido);
   }
 
   @Delete(':id/multimedia/:archivoId')

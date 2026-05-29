@@ -34,7 +34,7 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
     try {
       await expedientesApi.editarConservacion(expedienteId, { ...form });
       if (fotos.length > 0) {
-        await expedientesApi.cargarMultimedia(expedienteId, fotos);
+        await expedientesApi.cargarMultimedia(expedienteId, fotos, 'conservacion');
       }
       onSiguiente();
     } catch (err: any) {

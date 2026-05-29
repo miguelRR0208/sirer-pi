@@ -43,10 +43,11 @@ export const expedientesApi = {
   editarAval: (id: string, datos: object) =>
     client.put(`/expedientes/${id}/aval-comunitario`, datos).then((r) => r.data),
 
-  cargarMultimedia: (id: string, archivos: File[]) => {
+  cargarMultimedia: (id: string, archivos: File[], seccion?: string) => {
     const form = new FormData();
     archivos.forEach((f) => form.append('archivos', f));
-    return client.post(`/expedientes/${id}/multimedia`, form).then((r) => r.data);
+    const url = seccion ? `/expedientes/${id}/multimedia?seccion=${encodeURIComponent(seccion)}` : `/expedientes/${id}/multimedia`;
+    return client.post(url, form).then((r) => r.data);
   },
 
   cambiarEstado: (id: string, estado: 'Borrador') =>
