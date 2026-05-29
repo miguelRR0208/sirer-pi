@@ -2,12 +2,44 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { expedientesApi } from '../../api/expedientes';
 import { API_BASE } from '../../api/client';
+import client from '../../api/client';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAuth } from '../../hooks/useAuth';
 import type { Expediente } from '../../types';
 
-const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Técnicos / Aval'];
+const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Técnicos / Aval', 'Ficha Técnica'];
+
+function useSecureUrl(url: string): string {
+  const [blobUrl, setBlobUrl] = useState('');
+  useEffect(() => {
+    if (!url) return;
+    let objectUrl = '';
+    client.get(url, { responseType: 'blob' })
+      .then((r) => { objectUrl = URL.createObjectURL(r.data); setBlobUrl(objectUrl); })
+      .catch(() => {});
+    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [url]);
+  return blobUrl;
+}
+
+function SecureImg({ src, alt, style }: { src: string; alt: string; style?: React.CSSProperties }) {
+  const blobUrl = useSecureUrl(src);
+  if (!blobUrl) return <div style={{ ...style, background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="material-icons" style={{ color: '#555', fontSize: 28 }}>image</span></div>;
+  return <img src={blobUrl} alt={alt} style={style} />;
+}
+
+function SecureVideo({ src, style }: { src: string; style?: React.CSSProperties }) {
+  const blobUrl = useSecureUrl(src);
+  if (!blobUrl) return <div style={{ ...style, background: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="spinner" style={{ width: 24, height: 24 }} /></div>;
+  return <video controls src={blobUrl} style={style} />;
+}
+
+function SecureAudio({ src, style }: { src: string; style?: React.CSSProperties }) {
+  const blobUrl = useSecureUrl(src);
+  if (!blobUrl) return null;
+  return <audio controls src={blobUrl} style={style} />;
+}
 
 interface Secciones {
   historiaOral?: {
@@ -138,9 +170,9 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
       ) : (
         <>
           <div style={{ position: 'relative', background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: actual.mimeType.startsWith('audio/') ? 80 : 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {actual.mimeType.startsWith('video/') && <video key={actual.id} controls style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} src={url} />}
-            {actual.mimeType.startsWith('audio/') && <audio key={actual.id} controls style={{ width: '90%' }} src={url} />}
-            {!actual.mimeType.startsWith('video/') && !actual.mimeType.startsWith('audio/') && <img key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} />}
+            {actual.mimeType.startsWith('video/') && <SecureVideo key={actual.id} src={url} style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} />}
+            {actual.mimeType.startsWith('audio/') && <SecureAudio key={actual.id} src={url} style={{ width: '90%' }} />}
+            {!actual.mimeType.startsWith('video/') && !actual.mimeType.startsWith('audio/') && <SecureImg key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} />}
             {archivos.length > 1 && !actual.mimeType.startsWith('audio/') && (
               <>
                 <button onClick={() => setIdx((idx - 1 + archivos.length) % archivos.length)}
@@ -172,7 +204,7 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
                     style={{ flexShrink: 0, width: 64, height: 48, borderRadius: 5, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {a.mimeType.startsWith('video/') && <span className="material-icons" style={{ color: '#fff', fontSize: 22 }}>videocam</span>}
                     {a.mimeType.startsWith('audio/') && <span className="material-icons" style={{ color: '#fff', fontSize: 22 }}>music_note</span>}
-                    {!a.mimeType.startsWith('video/') && !a.mimeType.startsWith('audio/') && <img src={thumbUrl} alt={a.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                    {!a.mimeType.startsWith('video/') && !a.mimeType.startsWith('audio/') && <SecureImg src={thumbUrl} alt={a.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                   </div>
                 );
               })}
@@ -180,6 +212,38 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function TabFichaPDF({ expedienteId }: { expedienteId: string }) {
+  const pdfUrl = `${API_BASE}/expedientes/${expedienteId}/ficha-pdf`;
+  const [blobUrl, setBlobUrl] = useState('');
+  const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_encontrada'>('cargando');
+
+  useEffect(() => {
+    let objectUrl = '';
+    client.get(pdfUrl, { responseType: 'blob' })
+      .then((r) => {
+        objectUrl = URL.createObjectURL(r.data);
+        setBlobUrl(objectUrl);
+        setEstado('ok');
+      })
+      .catch((e) => setEstado(e?.response?.status === 404 ? 'no_encontrada' : 'no_encontrada'));
+    return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [expedienteId]);
+
+  if (estado === 'cargando') return <div style={{ textAlign: 'center', padding: 40 }}><span className="spinner" style={{ margin: '0 auto' }} /></div>;
+  if (estado === 'no_encontrada') return <EmptyState mensaje="No se ha cargado la ficha técnica PDF. Completar en el formulario de edición (último paso)." />;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <a href={blobUrl} download="ficha-tecnica.pdf" className="btn btn-secondary" style={{ fontSize: 13 }}>
+          <span className="material-icons" style={{ fontSize: 16 }}>download</span>
+          Descargar PDF
+        </a>
+      </div>
+      <iframe src={blobUrl} style={{ width: '100%', height: 600, border: '1px solid var(--color-border)', borderRadius: 8 }} title="Ficha Técnica PDF" />
     </div>
   );
 }
@@ -209,10 +273,11 @@ export default function DetalleExpediente() {
     recargarMultimedia();
   }, [id]);
 
-  // Agrupa por tipo/sección
-  const fotos = multimedia.filter((a) => a.tipo === 'foto' || a.mimeType.startsWith('image/'));
-  const croquis = multimedia.filter((a) => a.tipo === 'croquis');
-  const audiosVideos = multimedia.filter((a) => a.tipo === 'audio' || a.tipo === 'video' || a.mimeType.startsWith('audio/') || a.mimeType.startsWith('video/'));
+  // Filtra por seccion cuando está disponible, cae a tipo como fallback
+  const fotos = multimedia.filter((a) => a.seccion === 'general' || (a.seccion === null && (a.tipo === 'foto' || a.mimeType.startsWith('image/'))));
+  const croquis = multimedia.filter((a) => a.seccion === 'ubicacion');
+  const audiosVideos = multimedia.filter((a) => a.seccion === 'historiaOral');
+  const fotosConservacion = multimedia.filter((a) => a.seccion === 'conservacion');
 
   const handleEliminar = async () => {
     if (!id) return;
@@ -403,15 +468,21 @@ export default function DetalleExpediente() {
 
       case 4: {
         const c = secciones.conservacion;
-        if (!c || (!c.danosHumanos && !c.danosNaturales && !c.riesgosHumanos && !c.riesgosNaturales)) {
-          return <EmptyState mensaje="Sin datos de conservación registrados. Completar en el formulario de edición." />;
-        }
+        const sinConservacion = !c || (!c.danosHumanos && !c.danosNaturales && !c.riesgosHumanos && !c.riesgosNaturales);
         return (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-            <Campo label="Daños por causas humanas" value={c.danosHumanos} />
-            <Campo label="Daños por causas naturales" value={c.danosNaturales} />
-            <Campo label="Riesgos humanos" value={c.riesgosHumanos} />
-            <Campo label="Riesgos naturales" value={c.riesgosNaturales} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {sinConservacion ? (
+              <EmptyState mensaje="Sin datos de conservación registrados. Completar en el formulario de edición." />
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                <Campo label="Daños por causas humanas" value={c!.danosHumanos} />
+                <Campo label="Daños por causas naturales" value={c!.danosNaturales} />
+                <Campo label="Riesgos humanos" value={c!.riesgosHumanos} />
+                <Campo label="Riesgos naturales" value={c!.riesgosNaturales} />
+              </div>
+            )}
+            <PanelMultimedia archivos={fotosConservacion} expedienteId={id!} titulo="Evidencias fotográficas"
+              accept="image/*" puedeEditar={false} onActualizar={recargarMultimedia} />
           </div>
         );
       }
@@ -472,6 +543,9 @@ export default function DetalleExpediente() {
           </div>
         );
       }
+
+      case 6:
+        return <TabFichaPDF expedienteId={id!} />;
 
       default:
         return null;

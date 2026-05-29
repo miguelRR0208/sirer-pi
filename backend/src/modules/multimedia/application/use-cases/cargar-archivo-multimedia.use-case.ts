@@ -22,6 +22,7 @@ export class CargarArchivoMultimediaUseCase {
     expedienteId: string,
     archivos: Express.Multer.File[],
     usuarioId: string,
+    seccion?: string,
   ): Promise<CargarMultimediaOutput> {
     const expediente = await this.expedienteRepo.findById(expedienteId);
     if (!expediente) throw new ExpedienteNoEncontradoException();
@@ -35,6 +36,7 @@ export class CargarArchivoMultimediaUseCase {
         tamanoBytes: archivo.size,
         contenido: archivo.buffer,
         tipo: archivo.mimetype.startsWith('image/') ? 'foto' : archivo.mimetype.startsWith('audio/') ? 'audio' : 'video',
+        seccion: seccion ?? null,
         subidoPor: usuarioId,
       });
       ids.push(saved.id);

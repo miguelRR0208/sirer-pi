@@ -145,7 +145,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
     try {
       await expedientesApi.editarUbicacion(expedienteId, payload);
       if (croquisFile) {
-        await expedientesApi.cargarMultimedia(expedienteId, [croquisFile]);
+        await expedientesApi.cargarMultimedia(expedienteId, [croquisFile], 'ubicacion');
       }
       onSiguiente();
     } catch (err: any) {
