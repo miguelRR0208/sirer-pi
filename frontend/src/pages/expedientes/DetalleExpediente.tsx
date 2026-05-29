@@ -189,7 +189,6 @@ export default function DetalleExpediente() {
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const puedePublicar = usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena';
-  const puedeEditar = usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena';
 
   const [expediente, setExpediente] = useState<Expediente | null>(null);
   const [secciones, setSecciones] = useState<Secciones>({});
@@ -264,7 +263,7 @@ export default function DetalleExpediente() {
               )}
             </div>
             <PanelMultimedia archivos={fotos} expedienteId={id!} titulo="Fotografías del sitio"
-              accept="image/*" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+              accept="image/*" puedeEditar={false} onActualizar={recargarMultimedia} />
           </div>
         );
 
@@ -314,7 +313,7 @@ export default function DetalleExpediente() {
               </>
             )}
             <PanelMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis y planos"
-              accept="image/*,application/pdf" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+              accept="image/*,application/pdf" puedeEditar={false} onActualizar={recargarMultimedia} />
           </div>
         );
       }
@@ -368,7 +367,7 @@ export default function DetalleExpediente() {
               </>
             )}
             <PanelMultimedia archivos={audiosVideos} expedienteId={id!} titulo="Grabaciones de audio y video"
-              accept="audio/*,video/*" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+              accept="audio/*,video/*" puedeEditar={false} onActualizar={recargarMultimedia} />
           </div>
         );
       }

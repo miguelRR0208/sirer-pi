@@ -28,7 +28,8 @@ import { EditarConservacionDto } from '../../../application/dto/editar-conservac
 import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-tecnicos.dto';
 import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
-import { UbicacionOrmAdapter, UbicacionInput } from '../persistence/ubicacion.typeorm-adapter';
+import { UbicacionOrmAdapter } from '../persistence/ubicacion.typeorm-adapter';
+import { EditarUbicacionDto } from '../../../application/dto/editar-ubicacion.dto';
 import { IsIn } from 'class-validator';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -124,9 +125,9 @@ export class ExpedienteController {
   @Roles('Investigador', 'AutoridadIndigena')
   async editarUbicacion(
     @Param('id') id: string,
-    @Body() body: UbicacionInput,
+    @Body() dto: EditarUbicacionDto,
   ) {
-    return this.ubicacionAdapter.upsert(id, { ...body, id: body.id ?? uuidv4() });
+    return this.ubicacionAdapter.upsert(id, { ...dto, id: uuidv4() });
   }
 
   @Patch(':id/historia-oral')
