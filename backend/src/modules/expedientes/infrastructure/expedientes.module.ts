@@ -8,6 +8,8 @@ import { DatosTecnicosOrmEntity } from './adapters/persistence/datos-tecnicos.or
 import { AvalComunitarioOrmEntity } from './adapters/persistence/aval-comunitario.orm-entity';
 import { UbicacionGeograficaOrmEntity } from './adapters/persistence/ubicacion-geografica.orm-entity';
 import { UbicacionOrmAdapter } from './adapters/persistence/ubicacion.typeorm-adapter';
+import { ArchivoMultimediaOrmEntity } from '../../multimedia/infrastructure/adapters/persistence/archivo-multimedia.orm-entity';
+import { MultimediaOrmAdapter } from '../../multimedia/infrastructure/adapters/persistence/multimedia.typeorm-adapter';
 
 import { ExpedienteOrmAdapter } from './adapters/persistence/expediente.typeorm-adapter';
 import { HistoriaOralAdapter } from './adapters/persistence/historia-oral.typeorm-adapter';
@@ -43,6 +45,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
       DatosTecnicosOrmEntity,
       AvalComunitarioOrmEntity,
       UbicacionGeograficaOrmEntity,
+      ArchivoMultimediaOrmEntity,
     ]),
   ],
   controllers: [ExpedienteController],
@@ -52,7 +55,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
     { provide: 'ConservacionRepositoryPort', useClass: ConservacionOrmAdapter },
     { provide: 'DatosTecnicosRepositoryPort', useClass: DatosTecnicosOrmAdapter },
     { provide: 'AvalRepositoryPort', useClass: AvalOrmAdapter },
-    { provide: 'MultimediaRepositoryPort', useValue: { save: async () => {} } },
+    { provide: 'MultimediaRepositoryPort', useClass: MultimediaOrmAdapter },
     UbicacionOrmAdapter,
     HistoriaOralAdapter,
     ExpedienteDomainService,

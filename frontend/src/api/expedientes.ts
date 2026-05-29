@@ -1,4 +1,4 @@
-import client from './client';
+import client, { API_BASE } from './client';
 import type { Expediente, PaginatedResponse } from '../types';
 
 export const expedientesApi = {
@@ -71,5 +71,8 @@ export const expedientesApi = {
     client.get<Array<{ id: string; nombre: string; mimeType: string; tipo: string; seccion: string | null; tamanoBytes: number }>>(`/expedientes/${id}/multimedia`).then((r) => r.data),
 
   urlMultimedia: (expedienteId: string, archivoId: string) =>
-    `/api/expedientes/${expedienteId}/multimedia/${archivoId}`,
+    `${API_BASE}/expedientes/${expedienteId}/multimedia/${archivoId}`,
+
+  eliminarMultimedia: (expedienteId: string, archivoId: string) =>
+    client.delete(`/expedientes/${expedienteId}/multimedia/${archivoId}`).then((r) => r.data),
 };

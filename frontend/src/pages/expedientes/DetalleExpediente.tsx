@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { expedientesApi } from '../../api/expedientes';
 import { API_BASE } from '../../api/client';
@@ -66,58 +66,119 @@ function EmptyState({ mensaje }: { mensaje: string }) {
   );
 }
 
-function GaleriaMultimedia({ archivos, expedienteId, titulo }: { archivos: ArchivoMeta[]; expedienteId: string; titulo?: string }) {
-  const [idx, setIdx] = useState(0);
-  if (!archivos.length) return null;
 
-  const actual = archivos[idx];
-  const esVideo = actual.mimeType.startsWith('video/');
-  const esAudio = actual.mimeType.startsWith('audio/');
-  const url = `${API_BASE}/expedientes/${expedienteId}/multimedia/${actual.id}`;
+interface PanelProps {
+  archivos: ArchivoMeta[];
+  expedienteId: string;
+  titulo: string;
+  accept?: string;
+  puedeEditar: boolean;
+  onActualizar: () => void;
+}
+
+function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, onActualizar }: PanelProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [errorSubida, setErrorSubida] = useState('');
+  const [idx, setIdx] = useState(0);
+  const [eliminando, setEliminando] = useState<string | null>(null);
+
+  const actual = archivos[Math.min(idx, archivos.length - 1)];
+  const url = actual ? `${API_BASE}/expedientes/${expedienteId}/multimedia/${actual.id}` : '';
+
+  const handleSubir = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    setSubiendo(true);
+    setErrorSubida('');
+    try {
+      await expedientesApi.cargarMultimedia(expedienteId, files);
+      onActualizar();
+      setIdx(0);
+    } catch {
+      setErrorSubida('Error al subir archivos. Verifica tamaño y formato.');
+    } finally {
+      setSubiendo(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  const handleEliminar = async (archivoId: string) => {
+    setEliminando(archivoId);
+    try {
+      await expedientesApi.eliminarMultimedia(expedienteId, archivoId);
+      onActualizar();
+      setIdx(0);
+    } catch { } finally { setEliminando(null); }
+  };
 
   return (
     <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
-      {titulo && (
-        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
           {titulo} ({archivos.length})
         </span>
-      )}
-      <div style={{ position: 'relative', background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: esAudio ? 80 : 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {esVideo && <video key={actual.id} controls style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} src={url} />}
-        {esAudio && <audio key={actual.id} controls style={{ width: '90%' }} src={url} />}
-        {!esVideo && !esAudio && <img key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} />}
-        {archivos.length > 1 && !esAudio && (
+        {puedeEditar && (
           <>
-            <button onClick={() => setIdx((idx - 1 + archivos.length) % archivos.length)}
-              style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.55)', border: 'none', borderRadius: '50%', width: 34, height: 34, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span className="material-icons">chevron_left</span>
-            </button>
-            <button onClick={() => setIdx((idx + 1) % archivos.length)}
-              style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.55)', border: 'none', borderRadius: '50%', width: 34, height: 34, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span className="material-icons">chevron_right</span>
+            <input ref={inputRef} type="file" multiple accept={accept} style={{ display: 'none' }} onChange={handleSubir} />
+            <button className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }}
+              onClick={() => inputRef.current?.click()} disabled={subiendo}>
+              {subiendo
+                ? <span className="spinner" style={{ width: 12, height: 12 }} />
+                : <span className="material-icons" style={{ fontSize: 14, verticalAlign: 'middle' }}>upload</span>}
+              {subiendo ? ' Subiendo…' : ' Subir archivos'}
             </button>
           </>
         )}
       </div>
-      <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 4 }}>
-        {actual.nombre}{archivos.length > 1 ? ` — ${idx + 1}/${archivos.length}` : ''}
-      </div>
-      {archivos.length > 1 && (
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 8, paddingBottom: 2 }}>
-          {archivos.map((a, i) => {
-            const esVid = a.mimeType.startsWith('video/');
-            const esAud = a.mimeType.startsWith('audio/');
-            const thumbUrl = `${API_BASE}/expedientes/${expedienteId}/multimedia/${a.id}`;
-            return (
-              <div key={a.id} onClick={() => setIdx(i)}
-                style={{ flexShrink: 0, width: 64, height: 48, borderRadius: 5, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {esVid && <span className="material-icons" style={{ color: '#fff', fontSize: 22 }}>videocam</span>}
-                {esAud && <span className="material-icons" style={{ color: '#fff', fontSize: 22 }}>music_note</span>}
-                {!esVid && !esAud && <img src={thumbUrl} alt={a.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-              </div>
-            );
-          })}
-        </div>
+      {errorSubida && <p style={{ color: 'var(--color-danger)', fontSize: 12, marginBottom: 8 }}>{errorSubida}</p>}
+
+      {archivos.length === 0 ? (
+        <p style={{ fontSize: 13, color: 'var(--color-text-muted)', textAlign: 'center', padding: '16px 0' }}>Sin archivos. {puedeEditar ? 'Usa el botón "Subir archivos" para agregar.' : ''}</p>
+      ) : (
+        <>
+          <div style={{ position: 'relative', background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: actual.mimeType.startsWith('audio/') ? 80 : 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {actual.mimeType.startsWith('video/') && <video key={actual.id} controls style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} src={url} />}
+            {actual.mimeType.startsWith('audio/') && <audio key={actual.id} controls style={{ width: '90%' }} src={url} />}
+            {!actual.mimeType.startsWith('video/') && !actual.mimeType.startsWith('audio/') && <img key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 380, objectFit: 'contain' }} />}
+            {archivos.length > 1 && !actual.mimeType.startsWith('audio/') && (
+              <>
+                <button onClick={() => setIdx((idx - 1 + archivos.length) % archivos.length)}
+                  style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.55)', border: 'none', borderRadius: '50%', width: 34, height: 34, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span className="material-icons">chevron_left</span>
+                </button>
+                <button onClick={() => setIdx((idx + 1) % archivos.length)}
+                  style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.55)', border: 'none', borderRadius: '50%', width: 34, height: 34, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span className="material-icons">chevron_right</span>
+                </button>
+              </>
+            )}
+            {puedeEditar && (
+              <button onClick={() => handleEliminar(actual.id)} disabled={eliminando === actual.id}
+                style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(220,38,38,0.85)', border: 'none', borderRadius: '50%', width: 30, height: 30, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {eliminando === actual.id ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <span className="material-icons" style={{ fontSize: 16 }}>delete</span>}
+              </button>
+            )}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 4 }}>
+            {actual.nombre}{archivos.length > 1 ? ` — ${Math.min(idx, archivos.length - 1) + 1}/${archivos.length}` : ''}
+          </div>
+          {archivos.length > 1 && (
+            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 8, paddingBottom: 2 }}>
+              {archivos.map((a, i) => {
+                const thumbUrl = `${API_BASE}/expedientes/${expedienteId}/multimedia/${a.id}`;
+                return (
+                  <div key={a.id} onClick={() => setIdx(i)}
+                    style={{ flexShrink: 0, width: 64, height: 48, borderRadius: 5, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {a.mimeType.startsWith('video/') && <span className="material-icons" style={{ color: '#fff', fontSize: 22 }}>videocam</span>}
+                    {a.mimeType.startsWith('audio/') && <span className="material-icons" style={{ color: '#fff', fontSize: 22 }}>music_note</span>}
+                    {!a.mimeType.startsWith('video/') && !a.mimeType.startsWith('audio/') && <img src={thumbUrl} alt={a.nombre} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -128,6 +189,7 @@ export default function DetalleExpediente() {
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const puedePublicar = usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena';
+  const puedeEditar = usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena';
 
   const [expediente, setExpediente] = useState<Expediente | null>(null);
   const [secciones, setSecciones] = useState<Secciones>({});
@@ -137,11 +199,15 @@ export default function DetalleExpediente() {
   const [eliminando, setEliminando] = useState(false);
   const [publicando, setPublicando] = useState(false);
 
+  const recargarMultimedia = () => {
+    if (id) expedientesApi.listarMultimedia(id).then(setMultimedia).catch(() => setMultimedia([]));
+  };
+
   useEffect(() => {
     if (!id) return;
     expedientesApi.obtener(id).then(setExpediente).catch(() => navigate('/expedientes'));
     expedientesApi.obtenerSecciones(id).then(setSecciones).catch(() => setSecciones({}));
-    expedientesApi.listarMultimedia(id).then(setMultimedia).catch(() => setMultimedia([]));
+    recargarMultimedia();
   }, [id]);
 
   // Agrupa por tipo/sección
@@ -197,8 +263,8 @@ export default function DetalleExpediente() {
                 </div>
               )}
             </div>
-            {/* Fotos generales del sitio */}
-            <GaleriaMultimedia archivos={fotos} expedienteId={id!} titulo="Fotografías del sitio" />
+            <PanelMultimedia archivos={fotos} expedienteId={id!} titulo="Fotografías del sitio"
+              accept="image/*" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
           </div>
         );
 
@@ -247,8 +313,8 @@ export default function DetalleExpediente() {
                 )}
               </>
             )}
-            {/* Croquis del sitio */}
-            <GaleriaMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis y planos" />
+            <PanelMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis y planos"
+              accept="image/*,application/pdf" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
           </div>
         );
       }
@@ -301,8 +367,8 @@ export default function DetalleExpediente() {
                 )}
               </>
             )}
-            {/* Grabaciones de audio y video de la historia oral */}
-            <GaleriaMultimedia archivos={audiosVideos} expedienteId={id!} titulo="Grabaciones de audio y video" />
+            <PanelMultimedia archivos={audiosVideos} expedienteId={id!} titulo="Grabaciones de audio y video"
+              accept="audio/*,video/*" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
           </div>
         );
       }
