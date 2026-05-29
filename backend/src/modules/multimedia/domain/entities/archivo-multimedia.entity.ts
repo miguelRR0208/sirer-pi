@@ -4,6 +4,7 @@ export class ArchivoMultimedia {
   id: string;
   expedienteId: string;
   tipo: TipoArchivo;
+  seccion?: string | null;
   nombre: string;
   mimeType: string;
   tamanoBytes: number;

@@ -33,6 +33,12 @@ function SoloAdmin({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function SoloExpedientes({ children }: { children: React.ReactNode }) {
+  const { usuario } = useAuth();
+  if (usuario?.rol === 'Administrador') return <Navigate to="/usuarios" replace />;
+  return <>{children}</>;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -53,10 +59,10 @@ function AppRoutes() {
       >
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
-        <Route path="expedientes" element={<ListaExpedientes />} />
-        <Route path="expedientes/nuevo" element={<NuevoRegistro />} />
-        <Route path="expedientes/:id" element={<DetalleExpediente />} />
-        <Route path="expedientes/:id/editar" element={<EditarExpediente />} />
+        <Route path="expedientes" element={<SoloExpedientes><ListaExpedientes /></SoloExpedientes>} />
+        <Route path="expedientes/nuevo" element={<SoloExpedientes><NuevoRegistro /></SoloExpedientes>} />
+        <Route path="expedientes/:id" element={<SoloExpedientes><DetalleExpediente /></SoloExpedientes>} />
+        <Route path="expedientes/:id/editar" element={<SoloExpedientes><EditarExpediente /></SoloExpedientes>} />
         <Route path="expedientes/:id/visibilidad" element={
           <SoloAdmin><ClasificarVisibilidad /></SoloAdmin>
         } />

@@ -60,6 +60,9 @@ export class ExpedienteOrmEntity {
   @Column({ name: 'ficha_fisica_cargada', default: false })
   fichaFisicaCargada: boolean;
 
+  @Column({ default: false })
+  publicado: boolean;
+
   @CreateDateColumn({ name: 'fecha_creacion', type: 'timestamptz' })
   fechaCreacion: Date;
 

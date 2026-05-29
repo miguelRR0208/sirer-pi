@@ -7,7 +7,7 @@ import {
   BusquedaExpedienteInput,
   RestriccionRol,
 } from '../../../domain/ports/expediente.repository-port';
-import { Expediente, SeccionExpediente } from '../../../domain/entities/expediente.entity';
+import { Expediente, SeccionExpediente, PuebloOriginario } from '../../../domain/entities/expediente.entity';
 
 @Injectable()
 export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
@@ -138,11 +138,39 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     return found?.fichaFisicaCargada ?? false;
   }
 
+  async publicar(id: string): Promise<void> {
+    await this.repo.update({ id }, { publicado: true, fechaUltimaModificacion: new Date() });
+  }
+
+  async despublicar(id: string): Promise<void> {
+    await this.repo.update({ id }, { publicado: false, fechaUltimaModificacion: new Date() });
+  }
+
+  async buscarPublicos(filtros: { busqueda?: string; comunidad?: string; pagina?: number; limite?: number }): Promise<{ items: Expediente[]; total: number }> {
+    const qb = this.repo.createQueryBuilder('e')
+      .where('e.publicado = true')
+      .andWhere('e.estado != :eliminado', { eliminado: 'Eliminado' });
+
+    if (filtros.busqueda) {
+      qb.andWhere('(e.nombre_lugar ILIKE :b OR e.comunidad ILIKE :b)', { b: `%${filtros.busqueda}%` });
+    }
+    if (filtros.comunidad) {
+      qb.andWhere('e.comunidad ILIKE :com', { com: `%${filtros.comunidad}%` });
+    }
+
+    const pagina = filtros.pagina ?? 1;
+    const limite = filtros.limite ?? 20;
+    qb.skip((pagina - 1) * limite).take(limite).orderBy('e.fecha_creacion', 'DESC');
+
+    const [rows, total] = await qb.getManyAndCount();
+    return { items: rows.map((r) => this.toEntity(r)), total };
+  }
+
   private toEntity(orm: ExpedienteOrmEntity): Expediente {
     const exp = new Expediente();
     exp.id = orm.id;
     exp.folio = orm.folio;
-    exp.puebloOriginario = orm.puebloOriginario;
+    exp.puebloOriginario = orm.puebloOriginario as PuebloOriginario;
     exp.nucleoAgrario = orm.nucleoAgrario;
     exp.comunidad = orm.comunidad;
     exp.numeroLevantamiento = orm.numeroLevantamiento;
@@ -157,6 +185,7 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     exp.bajaPor = orm.bajaPor;
     exp.fechaBaja = orm.fechaBaja;
     exp.fichaFisicaCargada = orm.fichaFisicaCargada ?? false;
+    exp.publicado = orm.publicado ?? false;
     exp.fechaCreacion = orm.fechaCreacion;
     exp.fechaUltimaModificacion = orm.fechaUltimaModificacion;
     return exp;

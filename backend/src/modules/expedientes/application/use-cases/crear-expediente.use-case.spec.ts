@@ -46,7 +46,7 @@ describe('CrearExpedienteUseCase', () => {
   it('lanza CamposObligatoriosException si falta puebloOriginario', async () => {
     await expect(
       useCase.execute({
-        puebloOriginario: '',
+        puebloOriginario: '' as any,
         comunidad: 'Tateikie',
         nombreLugar: 'Cerro',
         investigadorId: 'user-1',

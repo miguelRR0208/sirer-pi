@@ -6,6 +6,8 @@ import { ElementoFisicoOrmEntity } from './adapters/persistence/elemento-fisico.
 import { ConservacionRiesgosOrmEntity } from './adapters/persistence/conservacion-riesgos.orm-entity';
 import { DatosTecnicosOrmEntity } from './adapters/persistence/datos-tecnicos.orm-entity';
 import { AvalComunitarioOrmEntity } from './adapters/persistence/aval-comunitario.orm-entity';
+import { UbicacionGeograficaOrmEntity } from './adapters/persistence/ubicacion-geografica.orm-entity';
+import { UbicacionOrmAdapter } from './adapters/persistence/ubicacion.typeorm-adapter';
 
 import { ExpedienteOrmAdapter } from './adapters/persistence/expediente.typeorm-adapter';
 import { HistoriaOralAdapter } from './adapters/persistence/historia-oral.typeorm-adapter';
@@ -27,6 +29,8 @@ import { EditarDatosTecnicosUseCase } from '../application/use-cases/editar-dato
 import { EditarAvalComunitarioUseCase } from '../application/use-cases/editar-aval-comunitario.use-case';
 import { CambiarEstadoExpedienteUseCase } from '../application/use-cases/cambiar-estado-expediente.use-case';
 import { ObtenerSeccionesExpedienteUseCase } from '../application/use-cases/obtener-secciones-expediente.use-case';
+import { PublicarExpedienteUseCase } from '../application/use-cases/publicar-expediente.use-case';
+import { DespublicarExpedienteUseCase } from '../application/use-cases/despublicar-expediente.use-case';
 import { ExpedienteController } from './adapters/http/expediente.controller';
 
 @Module({
@@ -38,6 +42,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
       ConservacionRiesgosOrmEntity,
       DatosTecnicosOrmEntity,
       AvalComunitarioOrmEntity,
+      UbicacionGeograficaOrmEntity,
     ]),
   ],
   controllers: [ExpedienteController],
@@ -48,6 +53,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
     { provide: 'DatosTecnicosRepositoryPort', useClass: DatosTecnicosOrmAdapter },
     { provide: 'AvalRepositoryPort', useClass: AvalOrmAdapter },
     { provide: 'MultimediaRepositoryPort', useValue: { save: async () => {} } },
+    UbicacionOrmAdapter,
     HistoriaOralAdapter,
     ExpedienteDomainService,
     CrearExpedienteUseCase,
@@ -62,10 +68,14 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
     EditarAvalComunitarioUseCase,
     CambiarEstadoExpedienteUseCase,
     ObtenerSeccionesExpedienteUseCase,
+    PublicarExpedienteUseCase,
+    DespublicarExpedienteUseCase,
   ],
   exports: [
     { provide: 'ExpedienteRepositoryPort', useClass: ExpedienteOrmAdapter },
     ExpedienteDomainService,
+    ObtenerSeccionesExpedienteUseCase,
+    UbicacionOrmAdapter,
   ],
 })
 export class ExpedientesModule {}

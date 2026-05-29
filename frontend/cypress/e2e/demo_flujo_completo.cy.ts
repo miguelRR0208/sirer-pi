@@ -43,11 +43,12 @@ function subirPDF(nombreArchivo: string) {
   cy.wait(WS);
 }
 
+// tipo y forma deben ser valores válidos de TIPOS_ELEMENTO y FORMAS_ELEMENTO
 function llenarElemento(fila: number, tipo: string, forma: string, descripcion: string, caracteristicas: string) {
-  cy.get('tbody tr').eq(fila).find('input').eq(0).clear().type(tipo, { delay: TD });
-  cy.get('tbody tr').eq(fila).find('input').eq(1).clear().type(forma, { delay: TD });
-  cy.get('tbody tr').eq(fila).find('input').eq(3).clear().type(descripcion, { delay: TD });
-  cy.get('tbody tr').eq(fila).find('input').eq(4).clear().type(caracteristicas, { delay: TD });
+  cy.get('tbody tr').eq(fila).find('select').eq(0).select(tipo);
+  cy.get('tbody tr').eq(fila).find('select').eq(1).select(forma);
+  cy.get('tbody tr').eq(fila).find('input').eq(1).clear().type(descripcion, { delay: TD });
+  cy.get('tbody tr').eq(fila).find('input').eq(2).clear().type(caracteristicas, { delay: TD });
 }
 
 describe('SIRER-PI — Demo Flujo Completo', () => {
@@ -95,13 +96,13 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.url().should('include', '/expedientes/nuevo');
     cy.wait(W);
 
-    // Sección 1 — Datos Generales (todos los campos)
-    cy.get('input[placeholder="Pueblo Originario"]').type('Wixárika', { delay: TD });
+    // Sección 1 — Datos Generales
+    cy.get('select').first().select('Wixárika');
     cy.get('input[placeholder="Nuevo Agente / Ejido / Localidad"]').type('Ejido Wirikuta', { delay: TD });
     cy.get('input[placeholder="Comunidad"]').type('San Andrés Cohamiata', { delay: TD });
     cy.get('input[placeholder="No. de Levantamiento"]').type('LEV-2025-001', { delay: TD });
     cy.get('input[type="date"]').first().type('2025-03-15');
-    cy.get('select').first().select('Ruta Sagrada');
+    cy.get('select').eq(1).select('Ruta Sagrada');
     cy.get('input[placeholder="Nombre del Lugar"]').type('Cerro Quemado — Wirikuta', { delay: TD });
     cy.get('input[placeholder="Alias / Otros Nombres del Lugar"]').type('Wirikuta, Corazón del Mundo', { delay: TD });
     cy.get('textarea[placeholder="¿Cómo se llega al lugar?"]').type(
@@ -113,15 +114,14 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.wait(W);
 
     // Sección 2 — Ubicación Geográfica
-    cy.get('input[placeholder="Municipio"]').type('Catorce', { delay: TD });
-    cy.get('input[placeholder="Estado"]').type('San Luis Potosí', { delay: TD });
+    cy.contains('label', 'Estado').parent().find('select').select('San Luis Potosí');
+    cy.contains('label', 'Municipio').parent().find('select option').should('have.length.gt', 1);
+    cy.contains('label', 'Municipio').parent().find('select').select('Catorce');
+    cy.get('input[placeholder="Localidad o comunidad"]').type('Ejido Wirikuta', { delay: TD });
+    cy.contains('label', 'Tipo de Propiedad').parent().find('select').select('ejidal');
     cy.get('input[placeholder="Latitud"]').type('23.8167', { delay: TD });
     cy.get('input[placeholder="Longitud"]').type('-100.9833', { delay: TD });
     cy.get('input[placeholder="Altitud"]').type('2750', { delay: TD });
-    cy.get('textarea[placeholder="Referencias geográficas del lugar..."]').type(
-      'Al noreste del estado de San Luis Potosí, en el altiplano potosino. Coordenadas UTM zona 14Q.',
-      { delay: TD },
-    );
     cy.wait(WS);
     cy.contains('button', 'Siguiente: Historia').click();
     cy.wait(W);
@@ -133,10 +133,17 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
       'de Tatewari (el Abuelo Fuego) y punto de convergencia de las cinco direcciones sagradas del universo wixárika.',
       { delay: TD },
     );
-    cy.get('input[placeholder="Nombre del informante"]').type('Don Lucio Ríos Morales, mara\'akame', { delay: TD });
-    cy.get('textarea[placeholder="Describe los rituales asociados al lugar..."]').type(
-      'Peregrinaje anual de noviembre a enero para recolección del peyote sagrado (hikuri). ' +
-      'Ofrendas de flechas votivas, jicaras y figuras de estambre (nierika).',
+    cy.get('input[placeholder="Nombre del informante"]').first().type("Don Lucio Ríos Morales", { delay: TD });
+    cy.get('input[placeholder="Procedencia"]').first().type('Jalisco', { delay: TD });
+    cy.get('input[placeholder="Cargo / Rol"]').first().type("mara'akame", { delay: TD });
+    // Agregar un ritual usando la nueva UI de tabla
+    cy.contains('h3', 'Rituales Asociados').closest('.card').contains('button', 'Agregar').click();
+    cy.wait(WS);
+    cy.contains('h3', 'Rituales Asociados').closest('.card').find('select').first().select('peregrinacion');
+    cy.get('input[placeholder="Nombre del ritual"]').first().type('Peyote — hikuri', { delay: TD });
+    cy.get('input[placeholder="Temporalidad (ej. Enero)"]').first().type('Noviembre a enero', { delay: TD });
+    cy.get('input[placeholder="Descripción breve"]').first().type(
+      'Peregrinaje anual para recolección del peyote sagrado.',
       { delay: TD },
     );
     cy.wait(WS);
@@ -144,23 +151,23 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.wait(W);
 
     // Sección 4 — Elementos Naturales (4 elementos)
-    llenarElemento(0, 'Roca sagrada', 'Cilíndrica', 'Ofrenda y peregrinaje', 'Formación volcánica de basalto negro');
+    llenarElemento(0, 'Natural', 'Roca', 'Ofrenda y peregrinaje', 'Formación volcánica de basalto negro');
     cy.wait(WS);
 
     cy.contains('button', 'Agregar elemento natural').click();
     cy.wait(WS);
-    llenarElemento(1, 'Manantial', 'Circular', 'Purificación ritual', 'Agua de origen volcánico, considerada sagrada');
+    llenarElemento(1, 'Natural', 'Manantial', 'Purificación ritual', 'Agua de origen volcánico, considerada sagrada');
 
     cy.contains('button', 'Agregar elemento natural').click();
     cy.wait(WS);
-    llenarElemento(2, 'Cactácea peyote', 'Esférica-achatada', 'Hikuri — conexión con los dioses', 'Lophophora williamsii, especie endémica del desierto');
+    llenarElemento(2, 'Natural', 'Otro', 'Hikuri — conexión con los dioses', 'Lophophora williamsii, especie endémica del desierto');
 
     cy.contains('button', 'Agregar elemento natural').click();
     cy.wait(WS);
-    llenarElemento(3, 'Altar rupestre', 'Plana', 'Depósito de ofrendas', 'Pared rocosa con pictografías y ofrendas votivas');
+    llenarElemento(3, 'Natural transformado', 'Roca', 'Depósito de ofrendas', 'Pared rocosa con pictografías y ofrendas votivas');
 
     cy.wait(WS);
-    cy.contains('button', 'Siguiente Conservación').click();
+    cy.contains('button', 'Siguiente: Conservación').click();
     cy.wait(W);
 
     // Sección 5 — Conservación y Riesgos
@@ -203,16 +210,10 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     );
     cy.get('.card').last().find('input').clear().type('Tatutsi Maxakwaxi, Gobernador Tradicional', { delay: TD });
     cy.wait(WS);
-    cy.contains('button', 'Siguiente: Multimedia').click();
-    cy.wait(W);
-
-    // Sección 7 — Multimedia (próxima iteración, solo pasar)
-    cy.contains('Carga de archivos multimedia').should('be.visible');
-    cy.wait(WS);
     cy.contains('button', 'Siguiente: Ficha PDF').click();
     cy.wait(W);
 
-    // Sección 8 — Ficha Técnica: subir PDF y finalizar
+    // Sección 7 — Ficha Técnica: subir PDF y finalizar
     subirPDF('ficha-tecnica-demo.pdf');
     cy.contains('ficha-tecnica-demo.pdf').should('be.visible');
     cy.wait(WS);
@@ -268,8 +269,8 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.url().should('include', '/editar');
     cy.wait(W);
 
-    // Verificar que los datos están pre-rellenados en sección 1
-    cy.get('input[placeholder="Pueblo Originario"]').should('have.value', 'Wixárika');
+    // Verificar que puebloOriginario está pre-seleccionado en el selector
+    cy.get('select').first().should('have.value', 'Wixárika');
     cy.wait(WS);
 
     // Actualizar el alias
@@ -278,9 +279,12 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     cy.contains('button', 'Siguiente Sección').click();
     cy.wait(W);
 
-    // Sección 2 — Ubicación (re-ingresar)
-    cy.get('input[placeholder="Municipio"]').type('Catorce', { delay: TD });
-    cy.get('input[placeholder="Estado"]').type('San Luis Potosí', { delay: TD });
+    // Sección 2 — Ubicación (re-seleccionar con los selectores)
+    cy.contains('label', 'Estado').parent().find('select').select('San Luis Potosí');
+    cy.contains('label', 'Municipio').parent().find('select option').should('have.length.gt', 1);
+    cy.contains('label', 'Municipio').parent().find('select').select('Catorce');
+    cy.get('input[placeholder="Localidad o comunidad"]').clear().type('Ejido Wirikuta', { delay: TD });
+    cy.contains('label', 'Tipo de Propiedad').parent().find('select').select('ejidal');
     cy.wait(WS);
     cy.contains('button', 'Siguiente: Historia').click();
     cy.wait(W);
@@ -294,7 +298,7 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     // Sección 4 — Elementos (datos pre-rellenados con 4 filas)
     cy.get('tbody tr').should('have.length.gte', 4);
     cy.wait(WS);
-    cy.contains('button', 'Siguiente Conservación').click();
+    cy.contains('button', 'Siguiente: Conservación').click();
     cy.wait(W);
 
     // Sección 5 — Conservación (pre-rellenado)
@@ -306,10 +310,11 @@ describe('SIRER-PI — Demo Flujo Completo', () => {
     // Sección 6 — Técnicos (pre-rellenado)
     cy.get('.card').last().find('input').should('not.have.value', '');
     cy.wait(WS);
-    cy.contains('button', 'Siguiente: Multimedia').click();
+    cy.contains('button', 'Siguiente: Ficha PDF').click();
     cy.wait(W);
 
-    // Sección 7 — Multimedia
+    // Sección 7 — Multimedia (placeholder, solo pasar)
+    cy.contains('Archivos Multimedia').should('be.visible');
     cy.contains('button', 'Siguiente: Ficha PDF').click();
     cy.wait(W);
 

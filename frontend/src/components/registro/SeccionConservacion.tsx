@@ -15,14 +15,30 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
     riesgosHumanos: initialData?.riesgosHumanos ?? '',
     riesgosNaturales: initialData?.riesgosNaturales ?? '',
   });
+  const [fotos, setFotos] = useState<Array<{ nombre: string; base64: string }>>([]);
   const [guardando, setGuardando] = useState(false);
+const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
-  const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const handleFotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        setFotos((prev) => [...prev, { nombre: file.name, base64: reader.result as string }]);
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeFoto = (i: number) => setFotos((prev) => prev.filter((_, idx) => idx !== i));
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    await expedientesApi.editarConservacion(expedienteId, form).catch(() => null);
+    const payload = {
+      ...form,
+      evidencias: fotos.length ? fotos.map((f) => ({ nombre: f.nombre, contenidoBase64: f.base64 })) : undefined,
+    };
+    await expedientesApi.editarConservacion(expedienteId, payload).catch(() => null);
     setGuardando(false);
     onSiguiente();
   };
@@ -59,11 +75,32 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
         </div>
       </div>
 
+      {/* Evidencias fotográficas */}
+      <div className="card">
+        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Evidencias Fotográficas</h3>
+        <input type="file" accept="image/*" multiple onChange={handleFotos} style={{ fontSize: 13 }} />
+        {fotos.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {fotos.map((f, i) => (
+              <div key={i} style={{ position: 'relative' }}>
+                <img src={f.base64} alt={f.nombre} style={{ width: 100, height: 80, objectFit: 'cover', borderRadius: 6 }} />
+                <button
+                  type="button"
+                  onClick={() => removeFoto(i)}
+                  style={{ position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 20, height: 20, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <span className="material-icons" style={{ fontSize: 12, color: '#fff' }}>close</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Los datos se guardan como borrador automáticamente</span>
         <div style={{ display: 'flex', gap: 12 }}>
           <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
-          <button type="button" className="btn btn-ghost">Guardar borrador</button>
           <button type="submit" className="btn btn-primary" disabled={guardando}>
             {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
             Siguiente: Técnicos

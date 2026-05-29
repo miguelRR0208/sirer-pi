@@ -13,7 +13,8 @@ export class ConservacionOrmAdapter implements ConservacionRepositoryPort {
   ) {}
 
   async upsert(expedienteId: string, conservacion: ConservacionRiesgos): Promise<ConservacionRiesgos> {
-    const orm = this.repo.create({ ...conservacion, expedienteId });
+    const existing = await this.repo.findOne({ where: { expedienteId } });
+    const orm = this.repo.create({ ...conservacion, id: existing?.id ?? conservacion.id, expedienteId });
     const saved = await this.repo.save(orm);
     return Object.assign(new ConservacionRiesgos(), saved);
   }

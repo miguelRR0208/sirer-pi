@@ -48,6 +48,7 @@ export class MultimediaOrmAdapter implements MultimediaRepositoryPort {
     a.id = orm.id;
     a.expedienteId = orm.expedienteId;
     a.tipo = orm.tipo;
+    a.seccion = orm.seccion ?? null;
     a.nombre = orm.nombre;
     a.mimeType = orm.mimeType;
     a.tamanoBytes = Number(orm.tamanoBytes);

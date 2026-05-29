@@ -1,29 +1,15 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 
-interface NavItemDef {
-  to: string;
-  icon: string;
-  label: string;
-  soloAdmin?: boolean;
-}
-
-const NAV_ITEMS: NavItemDef[] = [
-  { to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },
-  { to: '/expedientes', icon: 'folder_open', label: 'Expedientes' },
-  { to: '/usuarios', icon: 'people', label: 'Usuarios', soloAdmin: true },
-];
-
 export default function Sidebar() {
   const { usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
+  const rol = usuario?.rol;
 
   const handleCerrarSesion = async () => {
     await cerrarSesion();
     navigate('/login');
   };
-
-  const items = NAV_ITEMS.filter((i) => !i.soloAdmin || usuario?.rol === 'Administrador');
 
   return (
     <aside className="sidebar">
@@ -31,25 +17,38 @@ export default function Sidebar() {
         <span>SIRER-PI</span>
       </div>
       <nav className="sidebar-nav">
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-          >
-            <span className="material-icons">{item.icon}</span>
-            {item.label}
+        <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <span className="material-icons">dashboard</span>
+          Dashboard
+        </NavLink>
+
+        {/* Expedientes: solo Investigador y AutoridadIndigena */}
+        {(rol === 'Investigador' || rol === 'AutoridadIndigena') && (
+          <NavLink to="/expedientes" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <span className="material-icons">folder_open</span>
+            Expedientes
           </NavLink>
-        ))}
-        <span
+        )}
+
+        {/* Usuarios: solo Administrador */}
+        {rol === 'Administrador' && (
+          <NavLink to="/usuarios" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <span className="material-icons">people</span>
+            Usuarios
+          </NavLink>
+        )}
+
+        {/* Portal público: todos los roles internos pueden acceder */}
+        <a
+          href="/portal"
+          target="_blank"
+          rel="noopener noreferrer"
           className="nav-item"
-          title="Portal Público — disponible en la siguiente iteración (CU-09)"
-          style={{ opacity: 0.45, cursor: 'not-allowed', userSelect: 'none' }}
+          style={{ cursor: 'pointer' }}
         >
           <span className="material-icons">public</span>
           Portal Público
-          <span style={{ fontSize: 9, marginLeft: 4, background: '#FCD34D', color: '#78350F', borderRadius: 3, padding: '1px 4px', fontWeight: 700 }}>S2</span>
-        </span>
+        </a>
       </nav>
       <div style={{ padding: '16px 8px' }}>
         <button

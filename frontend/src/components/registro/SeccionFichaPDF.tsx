@@ -27,7 +27,7 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 8 — Ficha Técnica</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 7 — Ficha Técnica</h2>
 
       <div className="alert alert-error" style={{ background: '#FEF2F2', color: '#7F1D1D', border: '1px solid #FCA5A5' }}>
         <span className="material-icons" style={{ fontSize: 16, color: '#DC2626' }}>lock</span>

@@ -1,23 +1,42 @@
 import { MultimediaController } from './multimedia.controller';
-import { FuncionalidadNoDisponibleException } from '../../../../../shared/exceptions/domain.exceptions';
+import { ROLES_KEY } from '../../../../../shared/decorators/roles.decorator';
 
-describe('MultimediaController — CUs deshabilitados', () => {
+function rolesOf(method: Function): string[] {
+  return Reflect.getMetadata(ROLES_KEY, method) ?? [];
+}
+
+describe('MultimediaController — CU-18/CU-19', () => {
   let controller: MultimediaController;
+  const mockCargarMultimedia = jest.fn();
+  const mockCargarFichaPDF = jest.fn();
 
   beforeEach(() => {
-    controller = new MultimediaController({} as any, {} as any);
+    controller = new MultimediaController(
+      { execute: mockCargarMultimedia } as any,
+      { execute: mockCargarFichaPDF } as any,
+      { findByExpedienteId: jest.fn().mockResolvedValue([]) } as any,
+    );
+    jest.clearAllMocks();
   });
 
-  it('CU-18: cargarArchivos lanza FuncionalidadNoDisponibleException', () => {
-    expect(() => controller.cargarArchivos('exp-1', [], {})).toThrow(FuncionalidadNoDisponibleException);
+  it('CU-18: cargarArchivos permite Investigador y AutoridadIndigena', () => {
+    const roles = rolesOf(MultimediaController.prototype.cargarArchivos);
+    expect(roles).toContain('Investigador');
+    expect(roles).toContain('AutoridadIndigena');
+    expect(roles).not.toContain('Administrador');
   });
 
-  it('CU-18: mensaje incluye próxima iteración', () => {
-    try {
-      controller.cargarArchivos('exp-1', [], {});
-    } catch (e: any) {
-      expect(e.getStatus()).toBe(501);
-      expect(e.getResponse().mensaje).toContain('CU-18');
-    }
+  it('CU-18: cargarArchivos delega al use case', () => {
+    mockCargarMultimedia.mockResolvedValue([]);
+    const req = { user: { id: 'usr-1' } };
+    controller.cargarArchivos('exp-1', [], req);
+    expect(mockCargarMultimedia).toHaveBeenCalledWith('exp-1', [], 'usr-1');
+  });
+
+  it('CU-19: cargarFichaPDF permite Investigador y AutoridadIndigena', () => {
+    const roles = rolesOf(MultimediaController.prototype.cargarFichaPDF);
+    expect(roles).toContain('Investigador');
+    expect(roles).toContain('AutoridadIndigena');
+    expect(roles).not.toContain('Administrador');
   });
 });

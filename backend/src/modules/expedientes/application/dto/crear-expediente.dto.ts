@@ -1,9 +1,9 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, IsIn } from 'class-validator';
+import { PUEBLOS_ORIGINARIOS, PuebloOriginario } from '../../domain/entities/expediente.entity';
 
 export class CrearExpedienteDto {
-  @IsString()
-  @IsNotEmpty()
-  puebloOriginario: string;
+  @IsIn(PUEBLOS_ORIGINARIOS)
+  puebloOriginario: PuebloOriginario;
 
   @IsString()
   @IsNotEmpty()
@@ -15,7 +15,7 @@ export class CrearExpedienteDto {
 }
 
 export interface CrearExpedienteInput {
-  puebloOriginario: string;
+  puebloOriginario: PuebloOriginario;
   comunidad: string;
   nombreLugar: string;
   investigadorId: string;

@@ -55,9 +55,21 @@ export const expedientesApi = {
   obtenerSecciones: (id: string) =>
     client.get(`/expedientes/${id}/secciones`).then((r) => r.data),
 
+  publicar: (id: string) =>
+    client.post<{ publicado: boolean }>(`/expedientes/${id}/publicar`).then((r) => r.data),
+
+  despublicar: (id: string) =>
+    client.post<{ publicado: boolean }>(`/expedientes/${id}/despublicar`).then((r) => r.data),
+
   cargarFichaPDF: (id: string, archivo: File) => {
     const form = new FormData();
     form.append('ficha', archivo);
     return client.post(`/expedientes/${id}/ficha-pdf`, form).then((r) => r.data);
   },
+
+  listarMultimedia: (id: string) =>
+    client.get<Array<{ id: string; nombre: string; mimeType: string; tipo: string; seccion: string | null; tamanoBytes: number }>>(`/expedientes/${id}/multimedia`).then((r) => r.data),
+
+  urlMultimedia: (expedienteId: string, archivoId: string) =>
+    `/api/expedientes/${expedienteId}/multimedia/${archivoId}`,
 };

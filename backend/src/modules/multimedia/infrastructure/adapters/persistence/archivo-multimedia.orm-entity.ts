@@ -12,6 +12,9 @@ export class ArchivoMultimediaOrmEntity {
   @Column()
   tipo: TipoArchivo;
 
+  @Column({ nullable: true })
+  seccion: string | null;
+
   @Column()
   nombre: string;
 

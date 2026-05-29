@@ -31,6 +31,7 @@ export interface Expediente {
   fechaCreacion: string;
   fechaUltimaModificacion: string;
   fichaFisicaCargada: boolean;
+  publicado: boolean;
 }
 
 export interface UbicacionGeografica {

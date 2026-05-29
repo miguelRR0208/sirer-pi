@@ -133,7 +133,7 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
           <button type="button" className="btn btn-ghost">Guardar borrador</button>
           <button type="submit" className="btn btn-primary" disabled={guardando}>
             {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
-            Siguiente: Multimedia
+            Siguiente: Ficha PDF
             <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
           </button>
         </div>

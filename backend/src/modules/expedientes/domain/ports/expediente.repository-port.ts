@@ -35,4 +35,7 @@ export interface ExpedienteRepositoryPort {
   ): Promise<void>;
   actualizarIndicadorFicha(expedienteId: string, cargada: boolean): Promise<void>;
   verificarCompletitud(expedienteId: string): Promise<boolean>;
+  publicar(id: string): Promise<void>;
+  despublicar(id: string): Promise<void>;
+  buscarPublicos(filtros: { busqueda?: string; comunidad?: string; pagina?: number; limite?: number }): Promise<{ items: Expediente[]; total: number }>;
 }

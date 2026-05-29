@@ -1,5 +1,9 @@
 export type EstadoExpediente = 'Borrador' | 'En revisión' | 'Completo' | 'Eliminado';
 
+export type PuebloOriginario = 'Wixárika' | "O'dam" | "A'udam" | 'Náayeri' | 'Mexikan';
+
+export const PUEBLOS_ORIGINARIOS: PuebloOriginario[] = ['Wixárika', "O'dam", "A'udam", 'Náayeri', 'Mexikan'];
+
 export type TipoEspacio =
   | 'Sitio sagrado'
   | 'Lugar sagrado'
@@ -25,7 +29,7 @@ export type SeccionExpediente =
 export class Expediente {
   id: string;
   folio: string;
-  puebloOriginario: string;
+  puebloOriginario: PuebloOriginario;
   nucleoAgrario: string | null;
   comunidad: string;
   numeroLevantamiento: string | null;
@@ -40,6 +44,7 @@ export class Expediente {
   bajaPor: string | null;
   fechaBaja: Date | null;
   fichaFisicaCargada: boolean;
+  publicado: boolean;
   fechaCreacion: Date;
   fechaUltimaModificacion: Date;
 }

@@ -52,7 +52,7 @@ export class ExpedienteDomainService {
   }
 
   validarEditable(exp: Expediente): void {
-    if (exp.estado === 'Completo' || exp.estado === 'Eliminado') {
+    if (exp.estado === 'Eliminado') {
       throw new ExpedienteNoEditableException();
     }
   }
@@ -92,8 +92,10 @@ export class ExpedienteDomainService {
   }
 
   validarElementos(elementos: Array<{ tipo: string; forma: string }>): void {
+    const tiposValidos = ['Natural', 'Natural transformado'];
     for (const el of elementos) {
       if (!el.tipo?.trim()) throw new CamposObligatoriosException(['tipo']);
+      if (!tiposValidos.includes(el.tipo)) throw new CamposObligatoriosException(['tipo']);
     }
   }
 

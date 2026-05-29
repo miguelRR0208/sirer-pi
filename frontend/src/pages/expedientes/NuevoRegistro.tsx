@@ -17,7 +17,6 @@ const PASOS = [
   { label: 'Elementos' },
   { label: 'Conserv.' },
   { label: 'Técnicos' },
-  { label: 'Multimedia' },
   { label: 'Ficha PDF' },
 ];
 
@@ -45,6 +44,7 @@ export default function NuevoRegistro() {
       if (d.numeroLevantamiento) adicionales.numeroLevantamiento = d.numeroLevantamiento;
       if (d.fechaLevantamiento) adicionales.fechaLevantamiento = d.fechaLevantamiento;
       if (d.tipoEspacio) adicionales.tipoEspacio = d.tipoEspacio;
+      if (d.tipoEspacioPersonalizado) adicionales.tipoEspacioPersonalizado = d.tipoEspacioPersonalizado;
       if (d.alias) adicionales.alias = d.alias;
       if (d.comoSeLlega) adicionales.comoSeLlega = d.comoSeLlega;
       if (Object.keys(adicionales).length > 0) {
@@ -56,7 +56,7 @@ export default function NuevoRegistro() {
     }
   };
 
-  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 7));
+  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 6));
   const handleAnterior = () => setPaso((p) => Math.max(p - 1, 0));
   const handleCambiarPaso = (i: number) => {
     if (i > 0 && !expedienteId) return;
@@ -113,26 +113,7 @@ export default function NuevoRegistro() {
         {paso === 3 && expedienteId && <SeccionElementos expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
         {paso === 4 && expedienteId && <SeccionConservacion expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
         {paso === 5 && expedienteId && <SeccionTecnicos expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
-        {paso === 6 && expedienteId && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 7 — Archivos Multimedia</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '32px 24px', textAlign: 'center' }}>
-              <span className="material-icons" style={{ fontSize: 40, color: 'var(--color-text-muted)' }}>schedule</span>
-              <div style={{ fontWeight: 600, fontSize: 15 }}>Carga de archivos multimedia — Próxima Iteración</div>
-              <div style={{ fontSize: 12, color: 'var(--color-text-muted)', background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 6, padding: '8px 16px' }}>
-                <strong>CU-18</strong> — Carga de fotos, audio y video: programado para el siguiente sprint
-              </div>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-              <button type="button" className="btn btn-secondary" onClick={handleAnterior}>Anterior</button>
-              <button type="button" className="btn btn-primary" onClick={handleSiguiente}>
-                Siguiente: Ficha PDF
-                <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
-              </button>
-            </div>
-          </div>
-        )}
-        {paso === 7 && expedienteId && <SeccionFichaPDF expedienteId={expedienteId} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />}
+        {paso === 6 && expedienteId && <SeccionFichaPDF expedienteId={expedienteId} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />}
         {paso > 0 && !expedienteId && (
           <div style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: 24 }}>
             Completa la Sección 1 primero.
