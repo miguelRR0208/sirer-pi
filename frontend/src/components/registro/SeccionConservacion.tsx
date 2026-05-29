@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { expedientesApi } from '../../api/expedientes';
+import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 interface Props {
   expedienteId: string;
@@ -80,6 +81,7 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
       {/* Evidencias fotográficas */}
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Evidencias Fotográficas</h3>
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="conservacion" label="Fotos de evidencia" />
         <input type="file" accept="image/*" multiple onChange={handleFotos} style={{ fontSize: 13 }} />
         {fotos.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>

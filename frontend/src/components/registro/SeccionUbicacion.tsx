@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { expedientesApi } from '../../api/expedientes';
 import { ESTADOS, getMunicipios } from '../../data/mexico-geo';
+import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 // Fix leaflet default marker icon in Vite
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -285,6 +286,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       {/* Croquis */}
       <div className="field">
         <label>Croquis del lugar (imagen)</label>
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="ubicacion" label="Croquis" />
         <input type="file" accept="image/*" onChange={handleCroquis} style={{ fontSize: 13 }} />
         {croquisPreview && (
           <img src={croquisPreview} alt="Croquis" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 200, borderRadius: 6, objectFit: 'contain' }} />

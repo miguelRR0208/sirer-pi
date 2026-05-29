@@ -116,7 +116,7 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
   const [eliminando, setEliminando] = useState<string | null>(null);
 
   const actual = archivos[Math.min(idx, archivos.length - 1)];
-  const url = actual ? `${API_BASE}/expedientes/${expedienteId}/multimedia/${actual.id}` : '';
+  const url = actual ? `/expedientes/${expedienteId}/multimedia/${actual.id}` : '';
 
   const handleSubir = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -198,7 +198,7 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
           {archivos.length > 1 && (
             <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 8, paddingBottom: 2 }}>
               {archivos.map((a, i) => {
-                const thumbUrl = `${API_BASE}/expedientes/${expedienteId}/multimedia/${a.id}`;
+                const thumbUrl = `/expedientes/${expedienteId}/multimedia/${a.id}`;
                 return (
                   <div key={a.id} onClick={() => setIdx(i)}
                     style={{ flexShrink: 0, width: 64, height: 48, borderRadius: 5, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -217,7 +217,7 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
 }
 
 function TabFichaPDF({ expedienteId }: { expedienteId: string }) {
-  const pdfUrl = `${API_BASE}/expedientes/${expedienteId}/ficha-pdf`;
+  const pdfUrl = `/expedientes/${expedienteId}/ficha-pdf`;
   const [blobUrl, setBlobUrl] = useState('');
   const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_encontrada'>('cargando');
 
@@ -274,7 +274,7 @@ export default function DetalleExpediente() {
   }, [id]);
 
   // Filtra por seccion cuando está disponible, cae a tipo como fallback
-  const fotos = multimedia.filter((a) => a.seccion === 'general' || (a.seccion === null && (a.tipo === 'foto' || a.mimeType.startsWith('image/'))));
+  const fotos = multimedia.filter((a) => a.tipo !== 'ficha_pdf' && (a.seccion === 'general' || (a.seccion === null && (a.tipo === 'foto' || a.mimeType.startsWith('image/')))));
   const croquis = multimedia.filter((a) => a.seccion === 'ubicacion');
   const audiosVideos = multimedia.filter((a) => a.seccion === 'historiaOral');
   const fotosConservacion = multimedia.filter((a) => a.seccion === 'conservacion');

@@ -13,7 +13,7 @@ async function bootstrap() {
     }),
   );
 
-  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173,http://localhost:80').split(',').map((o) => o.trim());
+  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173,http://localhost:80,http://localhost').split(',').map((o) => o.trim());
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin || allowedOrigins.some((o) => origin.startsWith(o))) {
