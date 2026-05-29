@@ -72,8 +72,9 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
     altura: initialData?.altura != null ? String(initialData.altura) : '',
     area: initialData?.area != null ? String(initialData.area) : '',
     utm: initialData?.utm ?? '',
-    croquisBase64: initialData?.croquisBase64 ?? '',
   });
+  const [croquisFile, setCroquisFile] = useState<File | null>(null);
+  const [croquisPreview, setCroquisPreview] = useState<string>(initialData?.croquisBase64 ?? '');
 
   const [municipios, setMunicipios] = useState<string[]>([]);
   const initMarker: [number, number] | null =
@@ -117,14 +118,14 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
   const handleCroquis = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => set('croquisBase64', reader.result as string);
-    reader.readAsDataURL(file);
+    setCroquisFile(file);
+    setCroquisPreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
+    setError('');
     const payload: Record<string, unknown> = {
       estado: form.estado,
       municipio: form.municipio,
@@ -140,13 +141,15 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       area: form.area ? Number(form.area) : undefined,
       utm: form.utm || undefined,
       puntosPoligonal: puntosPoligonal.length ? puntosPoligonal : undefined,
-      croquisBase64: form.croquisBase64 || undefined,
     };
     try {
       await expedientesApi.editarUbicacion(expedienteId, payload);
+      if (croquisFile) {
+        await expedientesApi.cargarMultimedia(expedienteId, [croquisFile]);
+      }
       onSiguiente();
-    } catch (e: any) {
-      setError(e?.response?.data?.message ?? 'Error al guardar ubicación');
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? 'Error al guardar ubicación');
     } finally {
       setGuardando(false);
     }
@@ -283,8 +286,8 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       <div className="field">
         <label>Croquis del lugar (imagen)</label>
         <input type="file" accept="image/*" onChange={handleCroquis} style={{ fontSize: 13 }} />
-        {form.croquisBase64 && (
-          <img src={form.croquisBase64} alt="Croquis" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 200, borderRadius: 6, objectFit: 'contain' }} />
+        {croquisPreview && (
+          <img src={croquisPreview} alt="Croquis" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 200, borderRadius: 6, objectFit: 'contain' }} />
         )}
       </div>
 
