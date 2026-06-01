@@ -65,6 +65,9 @@ export const expedientesApi = {
   asignarAutoridades: (id: string, autoridadesIds: string[]) =>
     client.patch(`/expedientes/${id}/autoridades`, { autoridadesIds }).then((r) => r.data),
 
+  asignarInvestigadores: (id: string, autoridadesIds: string[]) =>
+    client.patch(`/expedientes/${id}/investigadores`, { autoridadesIds }).then((r) => r.data),
+
   cargarFichaPDF: (id: string, archivo: File) => {
     const form = new FormData();
     form.append('ficha', archivo);

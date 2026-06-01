@@ -198,6 +198,16 @@ export class ExpedienteController {
     return { expedienteId: id, autoridadesAsignadas: dto.autoridadesIds.length };
   }
 
+  @Patch(':id/investigadores')
+  @Roles('AutoridadIndigena')
+  async asignarInvestigadores(
+    @Param('id') id: string,
+    @Body() dto: AsignarAutoridadesDto,
+  ) {
+    await this.expedienteAdapter.asignarInvestigadores(id, dto.autoridadesIds);
+    return { expedienteId: id, investigadoresAsignados: dto.autoridadesIds.length };
+  }
+
   @Post(':id/publicar')
   @Roles('Investigador', 'AutoridadIndigena')
   publicarExpediente(@Param('id') id: string) {

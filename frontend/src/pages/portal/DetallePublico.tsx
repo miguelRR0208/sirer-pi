@@ -95,6 +95,7 @@ export default function DetallePublico() {
           <nav className="portal-nav">
             <a onClick={() => navigate('/portal')}>Inicio</a>
             <a onClick={() => navigate('/portal/catalogo')}>Catálogo</a>
+            <a onClick={() => navigate('/dashboard')} style={{ fontSize: 12, opacity: 0.8 }}>Panel Administrativo</a>
           </nav>
         </header>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
@@ -116,8 +117,16 @@ export default function DetallePublico() {
 
   const tipoLabel = registro.tipoEspacioPersonalizado || registro.tipoEspacio || '';
   const multimedia = registro.multimedia ?? [];
-  const fotosPublicas = multimedia.filter((a) => a.tipo === 'foto' || a.mimeType.startsWith('image/'));
-  const audiosVideos = multimedia.filter((a) => a.tipo === 'audio' || a.tipo === 'video' || a.mimeType.startsWith('audio/') || a.mimeType.startsWith('video/'));
+  const fotosPublicas = multimedia.filter((a) =>
+    (a.mimeType.startsWith('image/') || a.tipo === 'foto') &&
+    a.tipo !== 'ficha_pdf' &&
+    a.seccion !== 'ubicacion' &&
+    a.seccion !== 'croquis',
+  );
+  const audiosVideos = multimedia.filter((a) =>
+    a.mimeType.startsWith('audio/') || a.mimeType.startsWith('video/') ||
+    a.tipo === 'audio' || a.tipo === 'video',
+  );
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -127,6 +136,7 @@ export default function DetallePublico() {
         <nav className="portal-nav">
           <a onClick={() => navigate('/portal')}>Inicio</a>
           <a onClick={() => navigate('/portal/catalogo')}>Catálogo</a>
+          <a onClick={() => navigate('/dashboard')} style={{ fontSize: 12, opacity: 0.8 }}>Panel Administrativo</a>
         </nav>
       </header>
 

@@ -1,14 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { expedientesApi } from '../../api/expedientes';
-import { API_BASE } from '../../api/client';
 import client from '../../api/client';
 import Badge from '../../components/common/Badge';
 import Modal from '../../components/common/Modal';
 import { useAuth } from '../../hooks/useAuth';
 import type { Expediente } from '../../types';
 
-const TABS = ['Datos Generales', 'Ubicación', 'Historia Oral', 'Elementos', 'Conservación', 'Técnicos / Aval', 'Ficha Técnica'];
+const TABS = [
+  'Datos Generales',
+  'Ubicación',
+  'Historia Oral',
+  'Elementos',
+  'Cartografía',
+  'Conservación',
+  'Técnicos / Aval',
+  'Ficha Técnica',
+];
 
 function useSecureUrl(url: string): string {
   const [blobUrl, setBlobUrl] = useState('');
@@ -25,13 +33,21 @@ function useSecureUrl(url: string): string {
 
 function SecureImg({ src, alt, style }: { src: string; alt: string; style?: React.CSSProperties }) {
   const blobUrl = useSecureUrl(src);
-  if (!blobUrl) return <div style={{ ...style, background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="material-icons" style={{ color: '#555', fontSize: 28 }}>image</span></div>;
+  if (!blobUrl) return (
+    <div style={{ ...style, background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span className="material-icons" style={{ color: '#555', fontSize: 28 }}>image</span>
+    </div>
+  );
   return <img src={blobUrl} alt={alt} style={style} />;
 }
 
 function SecureVideo({ src, style }: { src: string; style?: React.CSSProperties }) {
   const blobUrl = useSecureUrl(src);
-  if (!blobUrl) return <div style={{ ...style, background: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="spinner" style={{ width: 24, height: 24 }} /></div>;
+  if (!blobUrl) return (
+    <div style={{ ...style, background: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span className="spinner" style={{ width: 24, height: 24 }} />
+    </div>
+  );
   return <video controls src={blobUrl} style={style} />;
 }
 
@@ -59,15 +75,17 @@ interface Secciones {
   } | null;
   datosTecnicos?: {
     fechaLevantamiento?: string | Date | null; horaInicio?: string | null; horaFin?: string | null;
-    numeroFotografias?: number | null; numeroGrabaciones?: number | null;
-    duracionTotalGrabaciones?: string | null; integrantesEquipo?: string[];
-    comentariosFinales?: string | null;
+    numeroFotografias?: number | null; fotoArchivoDesde?: string | null; fotoArchivoHasta?: string | null;
+    numeroGrabaciones?: number | null; grabacionArchivoDesde?: string | null; grabacionArchivoHasta?: string | null;
+    duracionTotalGrabaciones?: string | null;
+    numeroGeorreferencias?: number | null; geoArchivoDesde?: string | null; geoArchivoHasta?: string | null;
+    integrantesEquipo?: string[]; comentariosFinales?: string | null;
   } | null;
   aval?: { autoridad?: string; participantes?: Array<{ nombre: string; cargo: string }> } | null;
   ubicacion?: {
     estado?: string | null; municipio?: string | null; localidad?: string | null;
     tipoPropiedad?: string | null; pobladosProximos?: string | null;
-    tipoGeorreferencia?: string | null;
+    tipoGeorreferencia?: string | null; puntoReferenciaGps?: string | null;
     latDecimal?: number | null; lngDecimal?: number | null;
     latGMS?: string | null; lngGMS?: string | null;
     altura?: number | null; area?: number | null; utm?: string | null;
@@ -98,17 +116,17 @@ function EmptyState({ mensaje }: { mensaje: string }) {
   );
 }
 
-
 interface PanelProps {
   archivos: ArchivoMeta[];
   expedienteId: string;
   titulo: string;
   accept?: string;
+  seccion?: string;
   puedeEditar: boolean;
   onActualizar: () => void;
 }
 
-function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, onActualizar }: PanelProps) {
+function PanelMultimedia({ archivos, expedienteId, titulo, accept, seccion, puedeEditar, onActualizar }: PanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [errorSubida, setErrorSubida] = useState('');
@@ -124,7 +142,7 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
     setSubiendo(true);
     setErrorSubida('');
     try {
-      await expedientesApi.cargarMultimedia(expedienteId, files);
+      await expedientesApi.cargarMultimedia(expedienteId, files, seccion);
       onActualizar();
       setIdx(0);
     } catch {
@@ -140,7 +158,7 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
     try {
       await expedientesApi.eliminarMultimedia(expedienteId, archivoId);
       onActualizar();
-      setIdx(0);
+      setIdx(Math.max(0, idx - 1));
     } catch { } finally { setEliminando(null); }
   };
 
@@ -166,7 +184,9 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
       {errorSubida && <p style={{ color: 'var(--color-danger)', fontSize: 12, marginBottom: 8 }}>{errorSubida}</p>}
 
       {archivos.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--color-text-muted)', textAlign: 'center', padding: '16px 0' }}>Sin archivos. {puedeEditar ? 'Usa el botón "Subir archivos" para agregar.' : ''}</p>
+        <p style={{ fontSize: 13, color: 'var(--color-text-muted)', textAlign: 'center', padding: '16px 0' }}>
+          Sin archivos. {puedeEditar ? 'Usa el botón "Subir archivos" para agregar.' : ''}
+        </p>
       ) : (
         <>
           <div style={{ position: 'relative', background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: actual.mimeType.startsWith('audio/') ? 80 : 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -216,28 +236,58 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, puedeEditar, 
   );
 }
 
-function TabFichaPDF({ expedienteId }: { expedienteId: string }) {
-  const pdfUrl = `/expedientes/${expedienteId}/ficha-pdf`;
+function TabFichaPDF({ expedienteId, puedeEditar, onSubir }: { expedienteId: string; puedeEditar: boolean; onSubir?: () => void }) {
   const [blobUrl, setBlobUrl] = useState('');
   const [estado, setEstado] = useState<'cargando' | 'ok' | 'no_encontrada'>('cargando');
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let objectUrl = '';
-    client.get(pdfUrl, { responseType: 'blob' })
-      .then((r) => {
-        objectUrl = URL.createObjectURL(r.data);
-        setBlobUrl(objectUrl);
-        setEstado('ok');
-      })
-      .catch((e) => setEstado(e?.response?.status === 404 ? 'no_encontrada' : 'no_encontrada'));
+    client.get(`/expedientes/${expedienteId}/ficha-pdf`, { responseType: 'blob' })
+      .then((r) => { objectUrl = URL.createObjectURL(r.data); setBlobUrl(objectUrl); setEstado('ok'); })
+      .catch(() => setEstado('no_encontrada'));
     return () => { if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [expedienteId]);
 
+  const handleSubirPDF = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      await expedientesApi.cargarFichaPDF(expedienteId, file);
+      setEstado('cargando');
+      setTimeout(() => window.location.reload(), 500);
+    } catch { }
+  };
+
   if (estado === 'cargando') return <div style={{ textAlign: 'center', padding: 40 }}><span className="spinner" style={{ margin: '0 auto' }} /></div>;
-  if (estado === 'no_encontrada') return <EmptyState mensaje="No se ha cargado la ficha técnica PDF. Completar en el formulario de edición (último paso)." />;
+
+  if (estado === 'no_encontrada') return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '24px 0' }}>
+      <EmptyState mensaje="No se ha cargado la ficha técnica PDF." />
+      {puedeEditar && (
+        <>
+          <input ref={inputRef} type="file" accept="application/pdf" style={{ display: 'none' }} onChange={handleSubirPDF} />
+          <button className="btn btn-primary" onClick={() => inputRef.current?.click()}>
+            <span className="material-icons" style={{ fontSize: 14 }}>upload</span>
+            Cargar Ficha PDF
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        {puedeEditar && (
+          <>
+            <input ref={inputRef} type="file" accept="application/pdf" style={{ display: 'none' }} onChange={handleSubirPDF} />
+            <button className="btn btn-secondary" style={{ fontSize: 13 }} onClick={() => inputRef.current?.click()}>
+              <span className="material-icons" style={{ fontSize: 16 }}>upload</span>
+              Reemplazar PDF
+            </button>
+          </>
+        )}
         <a href={blobUrl} download="ficha-tecnica.pdf" className="btn btn-secondary" style={{ fontSize: 13 }}>
           <span className="material-icons" style={{ fontSize: 16 }}>download</span>
           Descargar PDF
@@ -252,7 +302,10 @@ export default function DetalleExpediente() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { usuario } = useAuth();
-  const puedePublicar = usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena';
+
+  const esAdmin = usuario?.rol === 'Administrador';
+  const puedeEditar = !esAdmin && (usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena');
+  const puedePublicar = puedeEditar;
 
   const [expediente, setExpediente] = useState<Expediente | null>(null);
   const [secciones, setSecciones] = useState<Secciones>({});
@@ -268,14 +321,13 @@ export default function DetalleExpediente() {
 
   useEffect(() => {
     if (!id) return;
-    expedientesApi.obtener(id).then(setExpediente).catch(() => navigate('/expedientes'));
+    expedientesApi.obtener(id).then(setExpediente).catch(() => navigate(esAdmin ? '/dashboard' : '/expedientes'));
     expedientesApi.obtenerSecciones(id).then(setSecciones).catch(() => setSecciones({}));
     recargarMultimedia();
   }, [id]);
 
-  // Filtra por seccion cuando está disponible, cae a tipo como fallback
-  const fotos = multimedia.filter((a) => a.tipo !== 'ficha_pdf' && (a.seccion === 'general' || (a.seccion === null && (a.tipo === 'foto' || a.mimeType.startsWith('image/')))));
-  const croquis = multimedia.filter((a) => a.seccion === 'ubicacion');
+  const fotos = multimedia.filter((a) => a.tipo !== 'ficha_pdf' && a.seccion !== 'ubicacion' && a.seccion !== 'croquis' && a.seccion !== 'historiaOral' && a.seccion !== 'conservacion' && (a.mimeType.startsWith('image/') || a.tipo === 'foto'));
+  const croquis = multimedia.filter((a) => a.seccion === 'croquis' || a.seccion === 'ubicacion');
   const audiosVideos = multimedia.filter((a) => a.seccion === 'historiaOral');
   const fotosConservacion = multimedia.filter((a) => a.seccion === 'conservacion');
 
@@ -317,6 +369,7 @@ export default function DetalleExpediente() {
               <Campo label="Nombre del Lugar" value={expediente.nombreLugar} />
               <Campo label="Pueblo Originario" value={expediente.puebloOriginario} />
               <Campo label="Comunidad" value={expediente.comunidad} />
+              <Campo label="Núcleo Agrario / Ejido / Localidad" value={(expediente as any).nucleoAgrario} />
               <Campo label="No. de Levantamiento" value={expediente.numeroLevantamiento} />
               <Campo label="Tipo de Espacio Sagrado" value={expediente.tipoEspacio ?? undefined} />
               <Campo label="Fecha de Levantamiento" value={expediente.fechaLevantamiento ? new Date(expediente.fechaLevantamiento).toLocaleDateString('es-MX') : undefined} />
@@ -328,7 +381,7 @@ export default function DetalleExpediente() {
               )}
             </div>
             <PanelMultimedia archivos={fotos} expedienteId={id!} titulo="Fotografías del sitio"
-              accept="image/*" puedeEditar={false} onActualizar={recargarMultimedia} />
+              accept="image/*" seccion="general" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
           </div>
         );
 
@@ -346,7 +399,8 @@ export default function DetalleExpediente() {
                   <Campo label="Localidad" value={ub.localidad} />
                   <Campo label="Tipo de propiedad" value={ub.tipoPropiedad} />
                   <Campo label="Poblados próximos" value={ub.pobladosProximos} />
-                  <Campo label="Tipo de georref." value={ub.tipoGeorreferencia} />
+                  <Campo label="Tipo de georreferencia" value={ub.tipoGeorreferencia} />
+                  <Campo label="Punto de referencia GPS" value={(ub as any).puntoReferenciaGps} />
                 </div>
                 {(ub.latDecimal || ub.lngDecimal || ub.latGMS || ub.altura) && (
                   <div style={{ paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
@@ -377,8 +431,6 @@ export default function DetalleExpediente() {
                 )}
               </>
             )}
-            <PanelMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis y planos"
-              accept="image/*,application/pdf" puedeEditar={false} onActualizar={recargarMultimedia} />
           </div>
         );
       }
@@ -432,7 +484,7 @@ export default function DetalleExpediente() {
               </>
             )}
             <PanelMultimedia archivos={audiosVideos} expedienteId={id!} titulo="Grabaciones de audio y video"
-              accept="audio/*,video/*" puedeEditar={false} onActualizar={recargarMultimedia} />
+              accept="audio/*,video/*" seccion="historiaOral" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
           </div>
         );
       }
@@ -447,54 +499,65 @@ export default function DetalleExpediente() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 8 }}>
                   <Campo label="Tipo" value={el.tipo} />
                   <Campo label="Forma" value={el.forma.replace(/_/g, ' ')} />
-                  <Campo label="Ancestro / Deidad" value={el.ancestroDeidad} />
+                  <Campo label="Ancestro / Deidad / Santo" value={el.ancestroDeidad} />
                   <Campo label="Uso del lugar" value={el.usoLugar} />
                 </div>
+                {el.caracteristicas && <div style={{ marginTop: 8 }}><Campo label="Características del lugar" value={el.caracteristicas} /></div>}
+                {el.elementosLugar && <div style={{ marginTop: 8 }}><Campo label="Elementos del lugar" value={el.elementosLugar} /></div>}
                 {(el.largoM || el.anchoM || el.altoM || el.perimetroM) && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, paddingTop: 8, borderTop: '1px solid var(--color-border)', marginTop: 8 }}>
                     <Campo label="Largo (m)" value={el.largoM} />
                     <Campo label="Ancho (m)" value={el.anchoM} />
                     <Campo label="Alto (m)" value={el.altoM} />
                     <Campo label="Perímetro (m)" value={el.perimetroM} />
                   </div>
                 )}
-                {el.caracteristicas && <div style={{ marginTop: 8 }}><Campo label="Características" value={el.caracteristicas} /></div>}
-                {el.elementosLugar && <div style={{ marginTop: 8 }}><Campo label="Elementos del lugar" value={el.elementosLugar} /></div>}
               </div>
             ))}
           </div>
         );
       }
 
-      case 4: {
-        const c = secciones.conservacion;
-        const sinConservacion = !c || (!c.danosHumanos && !c.danosNaturales && !c.riesgosHumanos && !c.riesgosNaturales);
+      case 4:
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {sinConservacion ? (
-              <EmptyState mensaje="Sin datos de conservación registrados. Completar en el formulario de edición." />
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-                <Campo label="Daños por causas humanas" value={c!.danosHumanos} />
-                <Campo label="Daños por causas naturales" value={c!.danosNaturales} />
-                <Campo label="Riesgos humanos" value={c!.riesgosHumanos} />
-                <Campo label="Riesgos naturales" value={c!.riesgosNaturales} />
+            <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0 }}>
+              Croquis / representación de informante y/o portador cultural
+            </p>
+            <PanelMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis del lugar"
+              accept="image/*" seccion="croquis" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+          </div>
+        );
+
+      case 5: {
+        const c = secciones.conservacion;
+        const danos = c?.danosHumanos || c?.danosNaturales;
+        const riesgos = c?.riesgosHumanos || c?.riesgosNaturales;
+        if (!danos && !riesgos) return <EmptyState mensaje="Sin datos de conservación registrados. Completar en el formulario de edición." />;
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {danos && (
+              <div className="card">
+                <Campo label="Daños (humanos o naturales)" value={danos} />
+              </div>
+            )}
+            {riesgos && (
+              <div className="card">
+                <Campo label="Riesgos (humanos o naturales)" value={riesgos} />
               </div>
             )}
             <PanelMultimedia archivos={fotosConservacion} expedienteId={id!} titulo="Evidencias fotográficas"
-              accept="image/*" puedeEditar={false} onActualizar={recargarMultimedia} />
+              accept="image/*" seccion="conservacion" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
           </div>
         );
       }
 
-      case 5: {
+      case 6: {
         const dt = secciones.datosTecnicos;
         const av = secciones.aval;
         const hayDT = dt && (dt.fechaLevantamiento || dt.horaInicio || dt.integrantesEquipo?.length);
-        const hayAval = av && av.autoridad;
-        if (!hayDT && !hayAval) {
-          return <EmptyState mensaje="Sin datos técnicos ni aval registrados. Completar en el formulario de edición." />;
-        }
+        const hayAval = av && (av.autoridad || (av.participantes?.length ?? 0) > 0);
+        if (!hayDT && !hayAval) return <EmptyState mensaje="Sin datos técnicos ni aval registrados. Completar en el formulario de edición." />;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {hayDT && (
@@ -504,9 +567,17 @@ export default function DetalleExpediente() {
                   {dt!.fechaLevantamiento && <Campo label="Fecha" value={new Date(dt!.fechaLevantamiento as string).toLocaleDateString('es-MX')} />}
                   <Campo label="Hora inicio" value={dt!.horaInicio} />
                   <Campo label="Hora fin" value={dt!.horaFin} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginTop: 12 }}>
                   <Campo label="No. fotografías" value={dt!.numeroFotografias} />
+                  <Campo label="Del archivo" value={(dt as any).fotoArchivoDesde} />
+                  <Campo label="Al archivo" value={(dt as any).fotoArchivoHasta} />
                   <Campo label="No. grabaciones" value={dt!.numeroGrabaciones} />
+                  <Campo label="Del archivo" value={(dt as any).grabacionArchivoDesde} />
+                  <Campo label="Al archivo" value={(dt as any).grabacionArchivoHasta} />
                   <Campo label="Duración total" value={dt!.duracionTotalGrabaciones} />
+                  <Campo label="No. georreferencias" value={(dt as any).numeroGeorreferencias} />
+                  <Campo label="Del archivo" value={(dt as any).geoArchivoDesde} />
                 </div>
                 {(dt!.integrantesEquipo?.length ?? 0) > 0 && (
                   <div style={{ marginTop: 14 }}>
@@ -544,8 +615,8 @@ export default function DetalleExpediente() {
         );
       }
 
-      case 6:
-        return <TabFichaPDF expedienteId={id!} />;
+      case 7:
+        return <TabFichaPDF expedienteId={id!} puedeEditar={puedeEditar} />;
 
       default:
         return null;
@@ -555,7 +626,7 @@ export default function DetalleExpediente() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button className="btn-icon" onClick={() => navigate('/expedientes')}>
+        <button className="btn-icon" onClick={() => navigate(esAdmin ? '/dashboard' : '/expedientes')}>
           <span className="material-icons" style={{ fontSize: 18, color: 'var(--color-text-secondary)' }}>arrow_back</span>
         </button>
         <h1 style={{ fontSize: 20, fontWeight: 700, flex: 1 }}>{expediente.nombreLugar}</h1>
@@ -566,11 +637,13 @@ export default function DetalleExpediente() {
           </span>
         )}
         <div style={{ flex: 1 }} />
-        <button className="btn btn-secondary" onClick={() => navigate(`/expedientes/${id}/editar`)}>
-          <span className="material-icons" style={{ fontSize: 14 }}>edit</span>
-          Editar
-        </button>
-        {usuario?.id === expediente.investigadorId && (
+        {puedeEditar && (
+          <button className="btn btn-secondary" onClick={() => navigate(`/expedientes/${id}/editar`)}>
+            <span className="material-icons" style={{ fontSize: 14 }}>edit</span>
+            Editar
+          </button>
+        )}
+        {puedeEditar && usuario?.id === expediente.investigadorId && (
           <button className="btn btn-danger" onClick={() => setConfirmarEliminar(true)}>
             <span className="material-icons" style={{ fontSize: 14 }}>delete</span>
             Eliminar
@@ -592,7 +665,7 @@ export default function DetalleExpediente() {
 
       {puedePublicar && (
         <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-          {expediente.estado === 'Completo' && !expediente.publicado && (
+          {!expediente.publicado && (
             <button className="btn btn-primary" onClick={handlePublicar} disabled={publicando}>
               {publicando ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <span className="material-icons" style={{ fontSize: 14 }}>publish</span>}
               Publicar en Portal

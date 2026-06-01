@@ -37,6 +37,13 @@ export class UsuarioController {
     return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad })) };
   }
 
+  @Get('buscar-investigadores')
+  @Roles('Investigador', 'AutoridadIndigena')
+  async buscarInvestigadores(@Query('q') q?: string) {
+    const usuarios = await this.usuarioRepo.findByRol('Investigador', q);
+    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad })) };
+  }
+
   @Get('perfil')
   @Roles('Administrador', 'Investigador', 'AutoridadIndigena')
   async obtenerPerfil(@Request() req) {

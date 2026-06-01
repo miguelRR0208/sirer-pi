@@ -1,13 +1,14 @@
 import { useState, FormEvent, useEffect, useRef } from 'react';
 import { expedientesApi } from '../../api/expedientes';
 import { usuariosApi } from '../../api/usuarios';
+import { useAuth } from '../../hooks/useAuth';
 
 interface Participante {
   cargo: string;
   nombre: string;
 }
 
-interface AutoridadAsignada {
+interface UsuarioAsignado {
   id: string;
   nombreCompleto: string;
   username: string;
@@ -18,53 +19,62 @@ interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
-  initialData?: { autoridad?: string; participantes?: Participante[]; autoridadesAsignadas?: AutoridadAsignada[] };
+  initialData?: {
+    autoridad?: string;
+    participantes?: Participante[];
+    autoridadesAsignadas?: UsuarioAsignado[];
+    investigadoresAsignados?: UsuarioAsignado[];
+  };
 }
 
 const PARTICIPANTE_VACIO: Participante = { cargo: '', nombre: '' };
 
 export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
+  const { usuario } = useAuth();
+  const esAutoridad = usuario?.rol === 'AutoridadIndigena';
+
   const [autoridad, setAutoridad] = useState(initialData?.autoridad ?? '');
   const [participantes, setParticipantes] = useState<Participante[]>(
     initialData?.participantes?.length ? initialData.participantes : [{ ...PARTICIPANTE_VACIO }],
   );
-  const [autoridadesAsignadas, setAutoridadesAsignadas] = useState<AutoridadAsignada[]>(
-    initialData?.autoridadesAsignadas ?? [],
+  const [usuariosAsignados, setUsuariosAsignados] = useState<UsuarioAsignado[]>(
+    esAutoridad
+      ? (initialData?.investigadoresAsignados ?? [])
+      : (initialData?.autoridadesAsignadas ?? []),
   );
-  const [busquedaAutoridad, setBusquedaAutoridad] = useState('');
-  const [resultadosBusqueda, setResultadosBusqueda] = useState<AutoridadAsignada[]>([]);
+  const [busqueda, setBusqueda] = useState('');
+  const [resultados, setResultados] = useState<UsuarioAsignado[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const busquedaTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (busquedaTimeout.current) clearTimeout(busquedaTimeout.current);
-    if (!busquedaAutoridad.trim()) {
-      setResultadosBusqueda([]);
-      return;
-    }
+    if (!busqueda.trim()) { setResultados([]); return; }
     busquedaTimeout.current = setTimeout(async () => {
       setBuscando(true);
       try {
-        const data = await usuariosApi.buscarAutoridadesIndigenas(busquedaAutoridad);
-        const yaAsignados = new Set(autoridadesAsignadas.map((a) => a.id));
-        setResultadosBusqueda(data.resultados.filter((u) => !yaAsignados.has(u.id)));
+        const data = esAutoridad
+          ? await usuariosApi.buscarInvestigadores(busqueda)
+          : await usuariosApi.buscarAutoridadesIndigenas(busqueda);
+        const yaAsignados = new Set(usuariosAsignados.map((a) => a.id));
+        setResultados(data.resultados.filter((u) => !yaAsignados.has(u.id)));
       } catch {
-        setResultadosBusqueda([]);
+        setResultados([]);
       } finally {
         setBuscando(false);
       }
     }, 400);
-  }, [busquedaAutoridad]);
+  }, [busqueda, esAutoridad]);
 
-  const agregarAutoridad = (u: AutoridadAsignada) => {
-    setAutoridadesAsignadas((prev) => [...prev, u]);
-    setBusquedaAutoridad('');
-    setResultadosBusqueda([]);
+  const agregar = (u: UsuarioAsignado) => {
+    setUsuariosAsignados((prev) => [...prev, u]);
+    setBusqueda('');
+    setResultados([]);
   };
 
-  const quitarAutoridad = (id: string) =>
-    setAutoridadesAsignadas((prev) => prev.filter((a) => a.id !== id));
+  const quitar = (id: string) =>
+    setUsuariosAsignados((prev) => prev.filter((a) => a.id !== id));
 
   const agregarParticipante = () =>
     setParticipantes((p) => [...p, { ...PARTICIPANTE_VACIO }]);
@@ -77,12 +87,15 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
 
   const guardarDatos = async () => {
     const participantesValidos = participantes.filter((p) => p.nombre || p.cargo);
+    const ids = usuariosAsignados.map((a) => a.id);
     await Promise.all([
       expedientesApi.editarAval(expedienteId, {
         autoridad: autoridad || '',
         participantes: participantesValidos,
       }).catch(() => null),
-      expedientesApi.asignarAutoridades(expedienteId, autoridadesAsignadas.map((a) => a.id)).catch(() => null),
+      esAutoridad
+        ? expedientesApi.asignarInvestigadores(expedienteId, ids).catch(() => null)
+        : expedientesApi.asignarAutoridades(expedienteId, ids).catch(() => null),
     ]);
   };
 
@@ -99,6 +112,14 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
     onAnterior();
   };
 
+  const etiquetaRol = esAutoridad ? 'Investigadores' : 'Autoridades Indígenas';
+  const placeholderBusqueda = esAutoridad
+    ? 'Buscar investigador por nombre...'
+    : 'Buscar usuario Autoridad Indígena por nombre...';
+  const chipColor = esAutoridad ? '#DBEAFE' : '#EDE9FE';
+  const chipTextColor = esAutoridad ? '#1D4ED8' : '#4C1D95';
+  const chipIconColor = esAutoridad ? '#2563EB' : '#7C3AED';
+
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>8. Aval Comunitario / Ejidal / Autoridad Local</h2>
@@ -106,39 +127,39 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
         Aval y participación de la comunidad
       </p>
 
-      {/* Asignar Autoridades Indígenas al expediente */}
+      {/* Asignar usuarios con acceso al expediente */}
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-          Autoridades Indígenas con acceso al expediente
+          {etiquetaRol} con acceso al expediente
         </h3>
         <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
-          Las autoridades asignadas podrán ver y editar este expediente.
+          Los usuarios asignados podrán ver y editar este expediente.
         </p>
 
         <div style={{ position: 'relative', marginBottom: 8 }}>
           <input
             className="input"
-            placeholder="Buscar usuario Autoridad Indígena por nombre..."
-            value={busquedaAutoridad}
-            onChange={(e) => setBusquedaAutoridad(e.target.value)}
+            placeholder={placeholderBusqueda}
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
           />
           {buscando && (
             <span className="spinner" style={{ position: 'absolute', right: 10, top: 10, width: 14, height: 14 }} />
           )}
         </div>
 
-        {resultadosBusqueda.length > 0 && (
+        {resultados.length > 0 && (
           <div className="card" style={{ padding: 0, marginBottom: 8, border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
-            {resultadosBusqueda.map((u) => (
+            {resultados.map((u) => (
               <button
                 key={u.id}
                 type="button"
-                onClick={() => agregarAutoridad(u)}
+                onClick={() => agregar(u)}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 12px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = '#F3F4F6')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
               >
-                <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-primary)' }}>person</span>
+                <span className="material-icons" style={{ fontSize: 16, color: chipIconColor }}>person</span>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 500 }}>{u.nombreCompleto}</div>
                   <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>@{u.username}{u.comunidad ? ` · ${u.comunidad}` : ''}</div>
@@ -149,24 +170,24 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
           </div>
         )}
 
-        {autoridadesAsignadas.length > 0 ? (
+        {usuariosAsignados.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {autoridadesAsignadas.map((a) => (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', background: '#EDE9FE', borderRadius: 6 }}>
-                <span className="material-icons" style={{ fontSize: 16, color: '#7C3AED' }}>person</span>
+            {usuariosAsignados.map((a) => (
+              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', background: chipColor, borderRadius: 6 }}>
+                <span className="material-icons" style={{ fontSize: 16, color: chipIconColor }}>person</span>
                 <div style={{ flex: 1 }}>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: '#4C1D95' }}>{a.nombreCompleto}</span>
-                  <span style={{ fontSize: 11, color: '#6D28D9', marginLeft: 6 }}>@{a.username}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: chipTextColor }}>{a.nombreCompleto}</span>
+                  <span style={{ fontSize: 11, color: chipIconColor, marginLeft: 6 }}>@{a.username}</span>
                 </div>
-                <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px' }} onClick={() => quitarAutoridad(a.id)}>
-                  <span className="material-icons" style={{ fontSize: 14, color: '#7C3AED' }}>close</span>
+                <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px' }} onClick={() => quitar(a.id)}>
+                  <span className="material-icons" style={{ fontSize: 14, color: chipIconColor }}>close</span>
                 </button>
               </div>
             ))}
           </div>
         ) : (
           <p style={{ fontSize: 12, color: 'var(--color-text-muted)', fontStyle: 'italic' }}>
-            Ninguna autoridad indígena asignada aún.
+            Ningún {etiquetaRol.toLowerCase().slice(0, -1)} asignado aún.
           </p>
         )}
       </div>

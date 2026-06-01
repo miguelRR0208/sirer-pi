@@ -47,6 +47,7 @@ export interface MultimediaPublico {
   nombre: string;
   mimeType: string;
   tipo: string;
+  seccion?: string | null;
 }
 
 export interface DetallePublicoCompleto extends RegistroPublico {

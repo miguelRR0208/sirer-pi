@@ -33,4 +33,10 @@ export const usuariosApi = {
       '/usuarios/buscar-autoridades',
       { params: q ? { q } : undefined },
     ).then((r) => r.data),
+
+  buscarInvestigadores: (q?: string) =>
+    client.get<{ resultados: Array<{ id: string; nombreCompleto: string; username: string; comunidad?: string }> }>(
+      '/usuarios/buscar-investigadores',
+      { params: q ? { q } : undefined },
+    ).then((r) => r.data),
 };
