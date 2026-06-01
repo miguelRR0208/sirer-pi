@@ -39,7 +39,10 @@ export class AdminSeedService implements OnApplicationBootstrap {
         END LOOP;
       END $$;
     `);
-    this.logger.warn('✅  Todas las tablas vaciadas. Procediendo con el seed...');
+    this.logger.warn('🧹  Ejecutando VACUUM para liberar espacio en disco...');
+    // VACUUM no puede correr dentro de una transacción, se ejecuta por separado
+    await this.dataSource.query('VACUUM ANALYZE');
+    this.logger.warn('✅  Tablas vaciadas y espacio liberado. Procediendo con el seed...');
   }
 
   private async sembrarUsuarios(): Promise<void> {
