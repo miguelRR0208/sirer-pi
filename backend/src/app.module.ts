@@ -36,6 +36,7 @@ import { UsuarioOrmEntity } from './modules/usuarios/infrastructure/adapters/per
       }),
     }),
     TypeOrmModule.forFeature([UsuarioOrmEntity]),
+    // DataSource queda disponible para inyectar en AdminSeedService
     AuthModule,
     UsuariosModule,
     ExpedientesModule,
