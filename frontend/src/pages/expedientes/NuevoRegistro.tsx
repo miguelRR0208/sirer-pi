@@ -6,17 +6,21 @@ import SeccionDatosGenerales from '../../components/registro/SeccionDatosGeneral
 import SeccionUbicacion from '../../components/registro/SeccionUbicacion';
 import SeccionHistoriaOral from '../../components/registro/SeccionHistoriaOral';
 import SeccionElementos from '../../components/registro/SeccionElementos';
+import SeccionCroquis from '../../components/registro/SeccionCroquis';
 import SeccionConservacion from '../../components/registro/SeccionConservacion';
 import SeccionTecnicos from '../../components/registro/SeccionTecnicos';
+import SeccionAval from '../../components/registro/SeccionAval';
 import SeccionFichaPDF from '../../components/registro/SeccionFichaPDF';
 
 const PASOS = [
-  { label: 'Gral.' },
-  { label: 'Ubicación' },
-  { label: 'Historia' },
-  { label: 'Elementos' },
-  { label: 'Conserv.' },
-  { label: 'Técnicos' },
+  { label: '1. Datos Generales' },
+  { label: '2. Ubicación' },
+  { label: '3. Uso Social' },
+  { label: '4. Conformación' },
+  { label: '5. Cartografía' },
+  { label: '6. Conservación' },
+  { label: '7. Info. Técnica' },
+  { label: '8. Aval' },
   { label: 'Ficha PDF' },
 ];
 
@@ -38,7 +42,6 @@ export default function NuevoRegistro() {
         nombreLugar: d.nombreLugar,
       });
       setExpedienteId(exp.id);
-      // Guarda campos adicionales vía PATCH datos-generales
       const adicionales: Record<string, any> = {};
       if (d.nucleoAgrario) adicionales.nucleoAgrario = d.nucleoAgrario;
       if (d.numeroLevantamiento) adicionales.numeroLevantamiento = d.numeroLevantamiento;
@@ -56,7 +59,7 @@ export default function NuevoRegistro() {
     }
   };
 
-  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 6));
+  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 8));
   const handleAnterior = () => setPaso((p) => Math.max(p - 1, 0));
   const handleCambiarPaso = (i: number) => {
     if (i > 0 && !expedienteId) return;
@@ -111,9 +114,11 @@ export default function NuevoRegistro() {
         {paso === 1 && expedienteId && <SeccionUbicacion expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
         {paso === 2 && expedienteId && <SeccionHistoriaOral expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
         {paso === 3 && expedienteId && <SeccionElementos expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
-        {paso === 4 && expedienteId && <SeccionConservacion expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
-        {paso === 5 && expedienteId && <SeccionTecnicos expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
-        {paso === 6 && expedienteId && <SeccionFichaPDF expedienteId={expedienteId} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />}
+        {paso === 4 && expedienteId && <SeccionCroquis expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
+        {paso === 5 && expedienteId && <SeccionConservacion expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
+        {paso === 6 && expedienteId && <SeccionTecnicos expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
+        {paso === 7 && expedienteId && <SeccionAval expedienteId={expedienteId} onSiguiente={handleSiguiente} onAnterior={handleAnterior} />}
+        {paso === 8 && expedienteId && <SeccionFichaPDF expedienteId={expedienteId} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />}
         {paso > 0 && !expedienteId && (
           <div style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: 24 }}>
             Completa la Sección 1 primero.

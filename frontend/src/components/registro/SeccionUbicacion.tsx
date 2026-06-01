@@ -4,8 +4,6 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { expedientesApi } from '../../api/expedientes';
 import { ESTADOS, getMunicipios } from '../../data/mexico-geo';
-import GestorArchivosExistentes from './GestorArchivosExistentes';
-
 // Fix leaflet default marker icon in Vite
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -24,6 +22,7 @@ interface InitialUbicacion {
   tipoPropiedad?: string | null;
   pobladosProximos?: string | null;
   tipoGeorreferencia?: string | null;
+  puntoReferenciaGps?: string | null;
   latDecimal?: number | null;
   lngDecimal?: number | null;
   latGMS?: string | null;
@@ -32,7 +31,6 @@ interface InitialUbicacion {
   area?: number | null;
   utm?: string | null;
   puntosPoligonal?: PuntoPoligonal[];
-  croquisBase64?: string | null;
 }
 
 interface Props {
@@ -41,6 +39,7 @@ interface Props {
   onAnterior: () => void;
   initialData?: InitialUbicacion;
 }
+
 
 interface PuntoPoligonal {
   puntoReferencia: string;
@@ -66,6 +65,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
     tipoPropiedad: (initialData?.tipoPropiedad ?? '') as typeof TIPOS_PROPIEDAD[number] | '',
     pobladosProximos: initialData?.pobladosProximos ?? '',
     tipoGeorreferencia: (initialData?.tipoGeorreferencia ?? 'punto') as typeof TIPOS_GEO[number],
+    puntoReferenciaGps: initialData?.puntoReferenciaGps ?? '',
     latDecimal: initialData?.latDecimal != null ? String(initialData.latDecimal) : '',
     lngDecimal: initialData?.lngDecimal != null ? String(initialData.lngDecimal) : '',
     latGMS: initialData?.latGMS ?? '',
@@ -74,8 +74,6 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
     area: initialData?.area != null ? String(initialData.area) : '',
     utm: initialData?.utm ?? '',
   });
-  const [croquisFile, setCroquisFile] = useState<File | null>(null);
-  const [croquisPreview, setCroquisPreview] = useState<string>(initialData?.croquisBase64 ?? '');
 
   const [municipios, setMunicipios] = useState<string[]>([]);
   const initMarker: [number, number] | null =
@@ -87,10 +85,17 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
-  const prevEstadoRef = useState(form.estado)[0];
   useEffect(() => {
     setMunicipios(getMunicipios(form.estado));
   }, [form.estado]);
+
+  useEffect(() => {
+    const lat = parseFloat(form.latDecimal);
+    const lng = parseFloat(form.lngDecimal);
+    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      setMarker([lat, lng]);
+    }
+  }, [form.latDecimal, form.lngDecimal]);
 
   const handleEstadoChange = (val: string) => {
     setForm((f) => ({ ...f, estado: val, municipio: '' }));
@@ -116,13 +121,6 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
   const removePunto = (i: number) =>
     setPuntosPoligonal((pts) => pts.filter((_, idx) => idx !== i));
 
-  const handleCroquis = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setCroquisFile(file);
-    setCroquisPreview(URL.createObjectURL(file));
-  };
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
@@ -134,6 +132,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       tipoPropiedad: form.tipoPropiedad || undefined,
       pobladosProximos: form.pobladosProximos || undefined,
       tipoGeorreferencia: form.tipoGeorreferencia,
+      puntoReferenciaGps: form.puntoReferenciaGps || undefined,
       latDecimal: form.latDecimal ? Number(form.latDecimal) : undefined,
       lngDecimal: form.lngDecimal ? Number(form.lngDecimal) : undefined,
       latGMS: form.latGMS || undefined,
@@ -145,9 +144,6 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
     };
     try {
       await expedientesApi.editarUbicacion(expedienteId, payload);
-      if (croquisFile) {
-        await expedientesApi.cargarMultimedia(expedienteId, [croquisFile], 'ubicacion');
-      }
       onSiguiente();
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Error al guardar ubicación');
@@ -158,7 +154,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 2 — Ubicación Geográfica</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>2. Datos Geográficos y de Ubicación</h2>
       {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '8px 12px', background: '#FEF2F2', borderRadius: 6 }}>{error}</p>}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
@@ -197,12 +193,17 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
         </div>
 
         <div className="field">
-          <label>Tipo de Georreferencia<span className="required">*</span></label>
+          <label>Tipo de Georreferencia (Punto, Línea, Polígono)<span className="required">*</span></label>
           <select className="select" value={form.tipoGeorreferencia} onChange={(e) => set('tipoGeorreferencia', e.target.value as typeof TIPOS_GEO[number])}>
             <option value="punto">Punto</option>
             <option value="linea">Línea</option>
             <option value="poligono">Polígono</option>
           </select>
+        </div>
+
+        <div className="field">
+          <label>Punto de referencia en GPS</label>
+          <input className="input" placeholder="Descripción del punto de referencia GPS" value={form.puntoReferenciaGps} onChange={(e) => set('puntoReferenciaGps', e.target.value)} />
         </div>
 
         <div className="field">
@@ -266,11 +267,19 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       {(form.tipoGeorreferencia === 'poligono' || form.tipoGeorreferencia === 'linea') && (
         <div className="field">
           <label style={{ marginBottom: 8, display: 'block' }}>Puntos del {form.tipoGeorreferencia === 'poligono' ? 'Polígono' : 'Recorrido'}</label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto auto', gap: 8, marginBottom: 4 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>Punto de referencia</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>UTM</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', width: 90 }}>Margen de error</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', width: 90 }}>Altura</span>
+            <span style={{ width: 38 }} />
+          </div>
           {puntosPoligonal.map((pt, i) => (
-            <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto', gap: 8, marginBottom: 8, alignItems: 'center' }}>
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto auto', gap: 8, marginBottom: 8, alignItems: 'center' }}>
               <input className="input" placeholder="Punto de referencia" value={pt.puntoReferencia} onChange={(e) => updatePunto(i, 'puntoReferencia', e.target.value)} />
               <input className="input" placeholder="UTM" value={pt.utm} onChange={(e) => updatePunto(i, 'utm', e.target.value)} />
               <input className="input" type="number" placeholder="Error (m)" style={{ width: 90 }} value={pt.margenError ?? ''} onChange={(e) => updatePunto(i, 'margenError', Number(e.target.value))} />
+              <input className="input" type="number" placeholder="Altura" style={{ width: 90 }} value={pt.altura ?? ''} onChange={(e) => updatePunto(i, 'altura', Number(e.target.value))} />
               <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px' }} onClick={() => removePunto(i)}>
                 <span className="material-icons" style={{ fontSize: 16 }}>delete</span>
               </button>
@@ -282,16 +291,6 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
           </button>
         </div>
       )}
-
-      {/* Croquis */}
-      <div className="field">
-        <label>Croquis del lugar (imagen)</label>
-        <GestorArchivosExistentes expedienteId={expedienteId} seccion="ubicacion" label="Croquis" />
-        <input type="file" accept="image/*" onChange={handleCroquis} style={{ fontSize: 13 }} />
-        {croquisPreview && (
-          <img src={croquisPreview} alt="Croquis" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 200, borderRadius: 6, objectFit: 'contain' }} />
-        )}
-      </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
         <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>

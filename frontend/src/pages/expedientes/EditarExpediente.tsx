@@ -6,18 +6,22 @@ import SeccionDatosGenerales from '../../components/registro/SeccionDatosGeneral
 import SeccionUbicacion from '../../components/registro/SeccionUbicacion';
 import SeccionHistoriaOral from '../../components/registro/SeccionHistoriaOral';
 import SeccionElementos from '../../components/registro/SeccionElementos';
+import SeccionCroquis from '../../components/registro/SeccionCroquis';
 import SeccionConservacion from '../../components/registro/SeccionConservacion';
 import SeccionTecnicos from '../../components/registro/SeccionTecnicos';
+import SeccionAval from '../../components/registro/SeccionAval';
 import SeccionFichaPDF from '../../components/registro/SeccionFichaPDF';
 import type { Expediente } from '../../types';
 
 const PASOS = [
-  { label: 'Gral.' },
-  { label: 'Ubicación' },
-  { label: 'Historia' },
-  { label: 'Elementos' },
-  { label: 'Conserv.' },
-  { label: 'Técnicos' },
+  { label: '1. Datos Generales' },
+  { label: '2. Ubicación' },
+  { label: '3. Uso Social' },
+  { label: '4. Conformación' },
+  { label: '5. Cartografía' },
+  { label: '6. Conservación' },
+  { label: '7. Info. Técnica' },
+  { label: '8. Aval' },
   { label: 'Ficha PDF' },
 ];
 
@@ -79,7 +83,7 @@ export default function EditarExpediente() {
     navigate(`/expedientes/${id}`);
   };
 
-  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 6));
+  const handleSiguiente = () => setPaso((p) => Math.min(p + 1, 8));
   const handleAnterior = () => setPaso((p) => Math.max(p - 1, 0));
   const handleCambiarPaso = (i: number) => setPaso(i);
 
@@ -149,6 +153,13 @@ export default function EditarExpediente() {
           />
         )}
         {paso === 4 && (
+          <SeccionCroquis
+            expedienteId={id}
+            onSiguiente={handleSiguiente}
+            onAnterior={handleAnterior}
+          />
+        )}
+        {paso === 5 && (
           <SeccionConservacion
             expedienteId={id}
             onSiguiente={handleSiguiente}
@@ -156,15 +167,23 @@ export default function EditarExpediente() {
             initialData={secciones?.conservacion}
           />
         )}
-        {paso === 5 && (
+        {paso === 6 && (
           <SeccionTecnicos
             expedienteId={id}
             onSiguiente={handleSiguiente}
             onAnterior={handleAnterior}
-            initialData={{ datosTecnicos: secciones?.datosTecnicos, aval: secciones?.aval }}
+            initialData={{ datosTecnicos: secciones?.datosTecnicos }}
           />
         )}
-        {paso === 6 && (
+        {paso === 7 && (
+          <SeccionAval
+            expedienteId={id}
+            onSiguiente={handleSiguiente}
+            onAnterior={handleAnterior}
+            initialData={secciones?.aval}
+          />
+        )}
+        {paso === 8 && (
           <SeccionFichaPDF expedienteId={id} onFinalizar={handleFinalizar} onAnterior={handleAnterior} />
         )}
       </div>

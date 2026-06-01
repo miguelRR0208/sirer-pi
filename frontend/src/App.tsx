@@ -61,7 +61,7 @@ function AppRoutes() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="expedientes" element={<SoloExpedientes><ListaExpedientes /></SoloExpedientes>} />
         <Route path="expedientes/nuevo" element={<SoloExpedientes><NuevoRegistro /></SoloExpedientes>} />
-        <Route path="expedientes/:id" element={<SoloExpedientes><DetalleExpediente /></SoloExpedientes>} />
+        <Route path="expedientes/:id" element={<DetalleExpediente />} />
         <Route path="expedientes/:id/editar" element={<SoloExpedientes><EditarExpediente /></SoloExpedientes>} />
         <Route path="expedientes/:id/visibilidad" element={
           <SoloAdmin><ClasificarVisibilidad /></SoloAdmin>

@@ -32,6 +32,7 @@ export class GeoDomainService {
     u.altura = input.altura ?? null;
     u.area = input.area ?? null;
     u.utm = input.utm ?? null;
+    u.puntoReferenciaGps = input.puntoReferenciaGps ?? null;
     u.puntosPoligonal = input.puntosPoligonal ?? [];
     u.croquis = null;
     u.fechaActualizacion = new Date();
