@@ -121,35 +121,41 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
   const removePunto = (i: number) =>
     setPuntosPoligonal((pts) => pts.filter((_, idx) => idx !== i));
 
+  const buildPayload = () => ({
+    estado: form.estado,
+    municipio: form.municipio,
+    localidad: form.localidad,
+    tipoPropiedad: form.tipoPropiedad || undefined,
+    pobladosProximos: form.pobladosProximos || undefined,
+    tipoGeorreferencia: form.tipoGeorreferencia,
+    puntoReferenciaGps: form.puntoReferenciaGps || undefined,
+    latDecimal: form.latDecimal ? Number(form.latDecimal) : undefined,
+    lngDecimal: form.lngDecimal ? Number(form.lngDecimal) : undefined,
+    latGMS: form.latGMS || undefined,
+    lngGMS: form.lngGMS || undefined,
+    altura: form.altura ? Number(form.altura) : undefined,
+    area: form.area ? Number(form.area) : undefined,
+    utm: form.utm || undefined,
+    puntosPoligonal: puntosPoligonal.length ? puntosPoligonal : undefined,
+  });
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
     setError('');
-    const payload: Record<string, unknown> = {
-      estado: form.estado,
-      municipio: form.municipio,
-      localidad: form.localidad,
-      tipoPropiedad: form.tipoPropiedad || undefined,
-      pobladosProximos: form.pobladosProximos || undefined,
-      tipoGeorreferencia: form.tipoGeorreferencia,
-      puntoReferenciaGps: form.puntoReferenciaGps || undefined,
-      latDecimal: form.latDecimal ? Number(form.latDecimal) : undefined,
-      lngDecimal: form.lngDecimal ? Number(form.lngDecimal) : undefined,
-      latGMS: form.latGMS || undefined,
-      lngGMS: form.lngGMS || undefined,
-      altura: form.altura ? Number(form.altura) : undefined,
-      area: form.area ? Number(form.area) : undefined,
-      utm: form.utm || undefined,
-      puntosPoligonal: puntosPoligonal.length ? puntosPoligonal : undefined,
-    };
     try {
-      await expedientesApi.editarUbicacion(expedienteId, payload);
+      await expedientesApi.editarUbicacion(expedienteId, buildPayload());
       onSiguiente();
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Error al guardar ubicación');
     } finally {
       setGuardando(false);
     }
+  };
+
+  const handleAnteriorConGuardado = async () => {
+    await expedientesApi.editarUbicacion(expedienteId, buildPayload()).catch(() => null);
+    onAnterior();
   };
 
   return (
@@ -293,7 +299,7 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
       )}
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-        <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+        <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
           Siguiente: Historia

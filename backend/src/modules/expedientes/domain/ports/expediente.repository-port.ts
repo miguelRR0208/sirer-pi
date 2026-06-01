@@ -38,4 +38,5 @@ export interface ExpedienteRepositoryPort {
   publicar(id: string): Promise<void>;
   despublicar(id: string): Promise<void>;
   buscarPublicos(filtros: { busqueda?: string; comunidad?: string; pagina?: number; limite?: number }): Promise<{ items: Expediente[]; total: number }>;
+  asignarAutoridades(expedienteId: string, autoridadesIds: string[]): Promise<void>;
 }

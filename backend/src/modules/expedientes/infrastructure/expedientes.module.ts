@@ -57,6 +57,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
     { provide: 'AvalRepositoryPort', useClass: AvalOrmAdapter },
     { provide: 'MultimediaRepositoryPort', useClass: MultimediaOrmAdapter },
     UbicacionOrmAdapter,
+    ExpedienteOrmAdapter,
     HistoriaOralAdapter,
     ExpedienteDomainService,
     CrearExpedienteUseCase,

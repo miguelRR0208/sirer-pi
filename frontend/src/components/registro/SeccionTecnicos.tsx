@@ -55,29 +55,36 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
+  const buildPayload = () => ({
+    ...(form.fechaLevantamiento && { fechaLevantamiento: form.fechaLevantamiento }),
+    ...(form.horaInicio && { horaInicio: form.horaInicio }),
+    ...(form.horaFin && { horaFin: form.horaFin }),
+    ...(form.numeroFotografias && { numeroFotografias: Number(form.numeroFotografias) }),
+    ...(form.fotoArchivoDesde && { fotoArchivoDesde: form.fotoArchivoDesde }),
+    ...(form.fotoArchivoHasta && { fotoArchivoHasta: form.fotoArchivoHasta }),
+    ...(form.numeroGrabaciones && { numeroGrabaciones: Number(form.numeroGrabaciones) }),
+    ...(form.grabacionArchivoDesde && { grabacionArchivoDesde: form.grabacionArchivoDesde }),
+    ...(form.grabacionArchivoHasta && { grabacionArchivoHasta: form.grabacionArchivoHasta }),
+    ...(form.duracion && { duracionTotalGrabaciones: form.duracion }),
+    ...(form.numeroGeorreferencias && { numeroGeorreferencias: Number(form.numeroGeorreferencias) }),
+    ...(form.geoArchivoDesde && { geoArchivoDesde: form.geoArchivoDesde }),
+    ...(form.geoArchivoHasta && { geoArchivoHasta: form.geoArchivoHasta }),
+    integrantesEquipo: form.integrantes
+      ? form.integrantes.split(',').map((s) => s.trim()).filter(Boolean)
+      : [],
+    ...(form.comentariosFinales && { comentariosFinales: form.comentariosFinales }),
+  });
+
+  const handleAnteriorConGuardado = async () => {
+    await expedientesApi.editarDatosTecnicos(expedienteId, buildPayload()).catch(() => null);
+    onAnterior();
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
 
-    await expedientesApi.editarDatosTecnicos(expedienteId, {
-      ...(form.fechaLevantamiento && { fechaLevantamiento: form.fechaLevantamiento }),
-      ...(form.horaInicio && { horaInicio: form.horaInicio }),
-      ...(form.horaFin && { horaFin: form.horaFin }),
-      ...(form.numeroFotografias && { numeroFotografias: Number(form.numeroFotografias) }),
-      ...(form.fotoArchivoDesde && { fotoArchivoDesde: form.fotoArchivoDesde }),
-      ...(form.fotoArchivoHasta && { fotoArchivoHasta: form.fotoArchivoHasta }),
-      ...(form.numeroGrabaciones && { numeroGrabaciones: Number(form.numeroGrabaciones) }),
-      ...(form.grabacionArchivoDesde && { grabacionArchivoDesde: form.grabacionArchivoDesde }),
-      ...(form.grabacionArchivoHasta && { grabacionArchivoHasta: form.grabacionArchivoHasta }),
-      ...(form.duracion && { duracionTotalGrabaciones: form.duracion }),
-      ...(form.numeroGeorreferencias && { numeroGeorreferencias: Number(form.numeroGeorreferencias) }),
-      ...(form.geoArchivoDesde && { geoArchivoDesde: form.geoArchivoDesde }),
-      ...(form.geoArchivoHasta && { geoArchivoHasta: form.geoArchivoHasta }),
-      integrantesEquipo: form.integrantes
-        ? form.integrantes.split(',').map((s) => s.trim()).filter(Boolean)
-        : [],
-      ...(form.comentariosFinales && { comentariosFinales: form.comentariosFinales }),
-    }).catch(() => null);
+    await expedientesApi.editarDatosTecnicos(expedienteId, buildPayload()).catch(() => null);
 
     setGuardando(false);
     onSiguiente();
@@ -164,7 +171,7 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-        <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+        <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
           Siguiente: Aval Comunitario

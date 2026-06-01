@@ -27,4 +27,10 @@ export const usuariosApi = {
 
   perfil: () =>
     client.get<Usuario>('/usuarios/perfil').then((r) => r.data),
+
+  buscarAutoridadesIndigenas: (q?: string) =>
+    client.get<{ resultados: Array<{ id: string; nombreCompleto: string; username: string; comunidad?: string }> }>(
+      '/usuarios/buscar-autoridades',
+      { params: q ? { q } : undefined },
+    ).then((r) => r.data),
 };

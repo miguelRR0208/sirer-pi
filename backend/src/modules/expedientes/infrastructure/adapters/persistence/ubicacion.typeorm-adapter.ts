@@ -11,6 +11,7 @@ export interface UbicacionInput {
   tipoPropiedad?: string;
   pobladosProximos?: string;
   tipoGeorreferencia?: string;
+  puntoReferenciaGps?: string;
   latDecimal?: number;
   lngDecimal?: number;
   latGMS?: string;

@@ -77,6 +77,26 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
     onSiguiente();
   };
 
+  const buildPayload = () => {
+    const elementosValidos = elementos.filter((el) => el.tipo && el.forma);
+    return {
+      elementos: elementosValidos.map((el) => ({
+        tipo: el.tipo,
+        forma: el.forma,
+        ...(el.ancestroDeidad && { ancestroDeidad: el.ancestroDeidad }),
+        ...(el.descripcionUso && { descripcionUso: el.descripcionUso }),
+        ...(el.caracteristicas && { caracteristicas: el.caracteristicas }),
+        ...(el.elementosLugar && { elementosLugar: el.elementosLugar }),
+        ...(el.medidasLongAlt && { medidasLongAlt: el.medidasLongAlt }),
+      })),
+    };
+  };
+
+  const handleAnteriorConGuardado = async () => {
+    await expedientesApi.editarElementos(expedienteId, buildPayload()).catch(() => null);
+    onAnterior();
+  };
+
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>4. Conformación del Espacio Sagrado. Naturales y/o Naturales Transformados</h2>
@@ -154,10 +174,10 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Los datos se guardan como borrador automáticamente</span>
         <div style={{ display: 'flex', gap: 12 }}>
-          <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+          <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
           <button type="submit" className="btn btn-primary" disabled={guardando}>
             {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
-            Siguiente: Conservación
+            Siguiente: Cartografía
             <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
           </button>
         </div>

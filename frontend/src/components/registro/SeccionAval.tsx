@@ -1,16 +1,24 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect, useRef } from 'react';
 import { expedientesApi } from '../../api/expedientes';
+import { usuariosApi } from '../../api/usuarios';
 
 interface Participante {
   cargo: string;
   nombre: string;
 }
 
+interface AutoridadAsignada {
+  id: string;
+  nombreCompleto: string;
+  username: string;
+  comunidad?: string;
+}
+
 interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
-  initialData?: { autoridad?: string; participantes?: Participante[] };
+  initialData?: { autoridad?: string; participantes?: Participante[]; autoridadesAsignadas?: AutoridadAsignada[] };
 }
 
 const PARTICIPANTE_VACIO: Participante = { cargo: '', nombre: '' };
@@ -20,7 +28,43 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
   const [participantes, setParticipantes] = useState<Participante[]>(
     initialData?.participantes?.length ? initialData.participantes : [{ ...PARTICIPANTE_VACIO }],
   );
+  const [autoridadesAsignadas, setAutoridadesAsignadas] = useState<AutoridadAsignada[]>(
+    initialData?.autoridadesAsignadas ?? [],
+  );
+  const [busquedaAutoridad, setBusquedaAutoridad] = useState('');
+  const [resultadosBusqueda, setResultadosBusqueda] = useState<AutoridadAsignada[]>([]);
+  const [buscando, setBuscando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const busquedaTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (busquedaTimeout.current) clearTimeout(busquedaTimeout.current);
+    if (!busquedaAutoridad.trim()) {
+      setResultadosBusqueda([]);
+      return;
+    }
+    busquedaTimeout.current = setTimeout(async () => {
+      setBuscando(true);
+      try {
+        const data = await usuariosApi.buscarAutoridadesIndigenas(busquedaAutoridad);
+        const yaAsignados = new Set(autoridadesAsignadas.map((a) => a.id));
+        setResultadosBusqueda(data.resultados.filter((u) => !yaAsignados.has(u.id)));
+      } catch {
+        setResultadosBusqueda([]);
+      } finally {
+        setBuscando(false);
+      }
+    }, 400);
+  }, [busquedaAutoridad]);
+
+  const agregarAutoridad = (u: AutoridadAsignada) => {
+    setAutoridadesAsignadas((prev) => [...prev, u]);
+    setBusquedaAutoridad('');
+    setResultadosBusqueda([]);
+  };
+
+  const quitarAutoridad = (id: string) =>
+    setAutoridadesAsignadas((prev) => prev.filter((a) => a.id !== id));
 
   const agregarParticipante = () =>
     setParticipantes((p) => [...p, { ...PARTICIPANTE_VACIO }]);
@@ -31,16 +75,28 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
   const eliminarParticipante = (i: number) =>
     setParticipantes((ps) => ps.filter((_, idx) => idx !== i));
 
+  const guardarDatos = async () => {
+    const participantesValidos = participantes.filter((p) => p.nombre || p.cargo);
+    await Promise.all([
+      expedientesApi.editarAval(expedienteId, {
+        autoridad: autoridad || '',
+        participantes: participantesValidos,
+      }).catch(() => null),
+      expedientesApi.asignarAutoridades(expedienteId, autoridadesAsignadas.map((a) => a.id)).catch(() => null),
+    ]);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    const participantesValidos = participantes.filter((p) => p.nombre || p.cargo);
-    await expedientesApi.editarAval(expedienteId, {
-      autoridad: autoridad || '',
-      participantes: participantesValidos,
-    }).catch(() => null);
+    await guardarDatos();
     setGuardando(false);
     onSiguiente();
+  };
+
+  const handleAnteriorConGuardado = async () => {
+    await guardarDatos();
+    onAnterior();
   };
 
   return (
@@ -50,6 +106,72 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
         Aval y participación de la comunidad
       </p>
 
+      {/* Asignar Autoridades Indígenas al expediente */}
+      <div className="card">
+        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+          Autoridades Indígenas con acceso al expediente
+        </h3>
+        <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+          Las autoridades asignadas podrán ver y editar este expediente.
+        </p>
+
+        <div style={{ position: 'relative', marginBottom: 8 }}>
+          <input
+            className="input"
+            placeholder="Buscar usuario Autoridad Indígena por nombre..."
+            value={busquedaAutoridad}
+            onChange={(e) => setBusquedaAutoridad(e.target.value)}
+          />
+          {buscando && (
+            <span className="spinner" style={{ position: 'absolute', right: 10, top: 10, width: 14, height: 14 }} />
+          )}
+        </div>
+
+        {resultadosBusqueda.length > 0 && (
+          <div className="card" style={{ padding: 0, marginBottom: 8, border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
+            {resultadosBusqueda.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => agregarAutoridad(u)}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 12px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = '#F3F4F6')}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+              >
+                <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-primary)' }}>person</span>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 500 }}>{u.nombreCompleto}</div>
+                  <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>@{u.username}{u.comunidad ? ` · ${u.comunidad}` : ''}</div>
+                </div>
+                <span className="material-icons" style={{ fontSize: 14, marginLeft: 'auto', color: 'var(--color-success)' }}>add_circle</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {autoridadesAsignadas.length > 0 ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {autoridadesAsignadas.map((a) => (
+              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', background: '#EDE9FE', borderRadius: 6 }}>
+                <span className="material-icons" style={{ fontSize: 16, color: '#7C3AED' }}>person</span>
+                <div style={{ flex: 1 }}>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: '#4C1D95' }}>{a.nombreCompleto}</span>
+                  <span style={{ fontSize: 11, color: '#6D28D9', marginLeft: 6 }}>@{a.username}</span>
+                </div>
+                <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px' }} onClick={() => quitarAutoridad(a.id)}>
+                  <span className="material-icons" style={{ fontSize: 14, color: '#7C3AED' }}>close</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', fontStyle: 'italic' }}>
+            Ninguna autoridad indígena asignada aún.
+          </p>
+        )}
+      </div>
+
+      {/* Autoridad Local */}
       <div className="card">
         <div className="field">
           <label>Autoridad Local</label>
@@ -62,6 +184,7 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
         </div>
       </div>
 
+      {/* Participantes */}
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Participantes en el proceso de levantamiento</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, marginBottom: 6 }}>
@@ -71,18 +194,8 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
         </div>
         {participantes.map((p, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, marginBottom: 8, alignItems: 'center' }}>
-            <input
-              className="input"
-              placeholder="Cargo"
-              value={p.cargo}
-              onChange={(e) => editarParticipante(i, 'cargo', e.target.value)}
-            />
-            <input
-              className="input"
-              placeholder="Nombre"
-              value={p.nombre}
-              onChange={(e) => editarParticipante(i, 'nombre', e.target.value)}
-            />
+            <input className="input" placeholder="Cargo" value={p.cargo} onChange={(e) => editarParticipante(i, 'cargo', e.target.value)} />
+            <input className="input" placeholder="Nombre" value={p.nombre} onChange={(e) => editarParticipante(i, 'nombre', e.target.value)} />
             {participantes.length > 1 && (
               <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px' }} onClick={() => eliminarParticipante(i)}>
                 <span className="material-icons" style={{ fontSize: 16 }}>delete</span>
@@ -97,7 +210,7 @@ export default function SeccionAval({ expedienteId, onSiguiente, onAnterior, ini
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-        <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+        <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
           Siguiente: Ficha PDF

@@ -62,6 +62,9 @@ export const expedientesApi = {
   despublicar: (id: string) =>
     client.post<{ publicado: boolean }>(`/expedientes/${id}/despublicar`).then((r) => r.data),
 
+  asignarAutoridades: (id: string, autoridadesIds: string[]) =>
+    client.patch(`/expedientes/${id}/autoridades`, { autoridadesIds }).then((r) => r.data),
+
   cargarFichaPDF: (id: string, archivo: File) => {
     const form = new FormData();
     form.append('ficha', archivo);

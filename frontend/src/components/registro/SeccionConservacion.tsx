@@ -21,17 +21,24 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
   const [error, setError] = useState('');
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
+  const buildPayload = () => ({
+    danosHumanos: form.danos || null,
+    danosNaturales: null,
+    riesgosHumanos: form.riesgos || null,
+    riesgosNaturales: null,
+  });
+
+  const handleAnteriorConGuardado = async () => {
+    await expedientesApi.editarConservacion(expedienteId, buildPayload()).catch(() => null);
+    onAnterior();
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
     setError('');
     try {
-      await expedientesApi.editarConservacion(expedienteId, {
-        danosHumanos: form.danos || null,
-        danosNaturales: null,
-        riesgosHumanos: form.riesgos || null,
-        riesgosNaturales: null,
-      });
+      await expedientesApi.editarConservacion(expedienteId, buildPayload());
       onSiguiente();
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Error al guardar conservación');
@@ -72,7 +79,7 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-        <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+        <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
           Siguiente: Información Técnica

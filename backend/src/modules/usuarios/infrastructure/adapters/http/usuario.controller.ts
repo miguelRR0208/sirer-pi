@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request, Inject, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request, Inject, NotFoundException } from '@nestjs/common';
 import { CrearUsuarioUseCase } from '../../../application/use-cases/crear-usuario.use-case';
 import { ModificarUsuarioUseCase } from '../../../application/use-cases/modificar-usuario.use-case';
 import { DarDeBajaUsuarioUseCase } from '../../../application/use-cases/dar-de-baja-usuario.use-case';
@@ -28,6 +28,13 @@ export class UsuarioController {
   async listarUsuarios() {
     const usuarios = await this.usuarioRepo.findAll();
     return { resultados: usuarios, total: usuarios.length };
+  }
+
+  @Get('buscar-autoridades')
+  @Roles('Investigador', 'AutoridadIndigena')
+  async buscarAutoridadesIndigenas(@Query('q') q?: string) {
+    const usuarios = await this.usuarioRepo.findByRol('AutoridadIndigena', q);
+    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad })) };
   }
 
   @Get('perfil')
