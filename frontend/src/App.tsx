@@ -39,6 +39,18 @@ function SoloExpedientes({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RutaInicial() {
+  const { usuario } = useAuth();
+  if (usuario?.rol === 'Administrador') return <Navigate to="/usuarios" replace />;
+  return <Navigate to="/dashboard" replace />;
+}
+
+function CatchAll() {
+  const { usuario } = useAuth();
+  if (usuario?.rol === 'Administrador') return <Navigate to="/usuarios" replace />;
+  return <Navigate to="/dashboard" replace />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -57,27 +69,23 @@ function AppRoutes() {
           </RutaProtegida>
         }
       >
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={<Dashboard />} />
+        <Route index element={<RutaInicial />} />
+
+        {/* Solo Investigador y AutoridadIndigena */}
+        <Route path="dashboard" element={<SoloExpedientes><Dashboard /></SoloExpedientes>} />
         <Route path="expedientes" element={<SoloExpedientes><ListaExpedientes /></SoloExpedientes>} />
         <Route path="expedientes/nuevo" element={<SoloExpedientes><NuevoRegistro /></SoloExpedientes>} />
-        <Route path="expedientes/:id" element={<DetalleExpediente />} />
+        <Route path="expedientes/:id" element={<SoloExpedientes><DetalleExpediente /></SoloExpedientes>} />
         <Route path="expedientes/:id/editar" element={<SoloExpedientes><EditarExpediente /></SoloExpedientes>} />
-        <Route path="expedientes/:id/visibilidad" element={
-          <SoloAdmin><ClasificarVisibilidad /></SoloAdmin>
-        } />
-        <Route path="usuarios" element={
-          <SoloAdmin><GestionUsuarios /></SoloAdmin>
-        } />
-        <Route path="usuarios/nuevo" element={
-          <SoloAdmin><EditarUsuario /></SoloAdmin>
-        } />
-        <Route path="usuarios/:id/editar" element={
-          <SoloAdmin><EditarUsuario /></SoloAdmin>
-        } />
+        <Route path="expedientes/:id/visibilidad" element={<SoloAdmin><ClasificarVisibilidad /></SoloAdmin>} />
+
+        {/* Solo Administrador */}
+        <Route path="usuarios" element={<SoloAdmin><GestionUsuarios /></SoloAdmin>} />
+        <Route path="usuarios/nuevo" element={<SoloAdmin><EditarUsuario /></SoloAdmin>} />
+        <Route path="usuarios/:id/editar" element={<SoloAdmin><EditarUsuario /></SoloAdmin>} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<RutaProtegida><CatchAll /></RutaProtegida>} />
     </Routes>
   );
 }

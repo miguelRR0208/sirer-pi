@@ -5,6 +5,7 @@ export default function Sidebar() {
   const { usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
   const rol = usuario?.rol;
+  const esAdmin = rol === 'Administrador';
 
   const handleCerrarSesion = async () => {
     await cerrarSesion();
@@ -17,28 +18,29 @@ export default function Sidebar() {
         <span>SIRER-PI</span>
       </div>
       <nav className="sidebar-nav">
-        <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <span className="material-icons">dashboard</span>
-          Dashboard
-        </NavLink>
-
-        {/* Expedientes: solo Investigador y AutoridadIndigena */}
-        {(rol === 'Investigador' || rol === 'AutoridadIndigena') && (
-          <NavLink to="/expedientes" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <span className="material-icons">folder_open</span>
-            Expedientes
-          </NavLink>
-        )}
-
-        {/* Usuarios: solo Administrador */}
-        {rol === 'Administrador' && (
+        {/* Administrador: solo gestión de usuarios */}
+        {esAdmin && (
           <NavLink to="/usuarios" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <span className="material-icons">people</span>
-            Usuarios
+            Gestión de Usuarios
           </NavLink>
         )}
 
-        {/* Portal público: todos los roles internos pueden acceder */}
+        {/* Investigador y AutoridadIndigena */}
+        {!esAdmin && (
+          <>
+            <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <span className="material-icons">dashboard</span>
+              Dashboard
+            </NavLink>
+            <NavLink to="/expedientes" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <span className="material-icons">folder_open</span>
+              Expedientes
+            </NavLink>
+          </>
+        )}
+
+        {/* Portal público: todos los roles internos */}
         <a
           href="/portal"
           target="_blank"

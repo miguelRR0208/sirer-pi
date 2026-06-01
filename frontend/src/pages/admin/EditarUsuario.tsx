@@ -8,14 +8,28 @@ export default function EditarUsuario() {
   const navigate = useNavigate();
   const esNuevo = !id || id === 'nuevo';
 
-  const [form, setForm] = useState({ username: '', nombreCompleto: '', email: '', rol: 'Investigador' as Rol, password: '' });
+  const [form, setForm] = useState({
+    username: '',
+    nombreCompleto: '',
+    email: '',
+    rol: 'Investigador' as Rol,
+    comunidad: '',
+    password: '',
+  });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!esNuevo && id) {
       usuariosApi.obtener(id).then((u: Usuario) => {
-        setForm({ username: u.username, nombreCompleto: u.nombreCompleto, email: u.email, rol: u.rol, password: '' });
+        setForm({
+          username: u.username,
+          nombreCompleto: u.nombreCompleto,
+          email: u.email,
+          rol: u.rol,
+          comunidad: (u as any).comunidad ?? '',
+          password: '',
+        });
       }).catch(() => navigate('/usuarios'));
     }
   }, [id]);
@@ -28,9 +42,22 @@ export default function EditarUsuario() {
     setGuardando(true);
     try {
       if (esNuevo) {
-        await usuariosApi.crear({ username: form.username, email: form.email, password: form.password, nombreCompleto: form.nombreCompleto, rol: form.rol });
+        await usuariosApi.crear({
+          username: form.username,
+          email: form.email,
+          password: form.password,
+          nombreCompleto: form.nombreCompleto,
+          rol: form.rol,
+          comunidad: form.comunidad || undefined,
+        });
       } else {
-        await usuariosApi.editar(id!, { nombreCompleto: form.nombreCompleto, rol: form.rol });
+        const datos: Record<string, string> = {
+          nombreCompleto: form.nombreCompleto,
+          rol: form.rol,
+        };
+        if (form.comunidad) datos.comunidad = form.comunidad;
+        if (form.password) datos.password = form.password;
+        await usuariosApi.editar(id!, datos as any);
       }
       navigate('/usuarios');
     } catch {
@@ -80,12 +107,27 @@ export default function EditarUsuario() {
               <option value="AutoridadIndigena">Autoridad Indígena</option>
             </select>
           </div>
-          {esNuevo && (
-            <div className="field">
-              <label>Contraseña temporal<span className="required">*</span></label>
-              <input className="input" type="password" placeholder="Contraseña temporal" value={form.password} onChange={(e) => set('password', e.target.value)} required={esNuevo} minLength={8} />
-            </div>
-          )}
+          <div className="field">
+            <label>Comunidad</label>
+            <input className="input" placeholder="Comunidad (opcional)" value={form.comunidad} onChange={(e) => set('comunidad', e.target.value)} />
+          </div>
+          <div className="field">
+            <label>{esNuevo ? 'Contraseña' : 'Nueva contraseña'}<span className="required">{esNuevo ? '*' : ''}</span></label>
+            {!esNuevo && (
+              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 4 }}>
+                Déjala en blanco para no cambiarla.
+              </p>
+            )}
+            <input
+              className="input"
+              type="password"
+              placeholder={esNuevo ? 'Contraseña' : 'Nueva contraseña (opcional)'}
+              value={form.password}
+              onChange={(e) => set('password', e.target.value)}
+              required={esNuevo}
+              minLength={esNuevo ? 8 : undefined}
+            />
+          </div>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', paddingTop: 8 }}>
             <button type="button" className="btn btn-secondary" onClick={() => navigate('/usuarios')}>Cancelar</button>
             <button type="submit" className="btn btn-primary" disabled={guardando}>
