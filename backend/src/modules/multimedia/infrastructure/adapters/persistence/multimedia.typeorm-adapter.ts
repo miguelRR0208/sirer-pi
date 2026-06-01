@@ -22,13 +22,31 @@ export class MultimediaOrmAdapter implements MultimediaRepositoryPort {
     await this.repo.delete({ id });
   }
 
-  async findByExpedienteId(expedienteId: string): Promise<ArchivoMultimedia[]> {
-    const rows = await this.repo.find({ where: { expedienteId } });
-    return rows.map(r => this.toEntity(r));
+  /** Lista metadatos SIN contenido binario — consulta liviana. */
+  async findByExpedienteId(expedienteId: string): Promise<Omit<ArchivoMultimedia, 'contenido'>[]> {
+    const rows = await this.repo
+      .createQueryBuilder('a')
+      .select([
+        'a.id', 'a.expedienteId', 'a.tipo', 'a.seccion',
+        'a.nombre', 'a.mimeType', 'a.tamanoBytes', 'a.subidoPor', 'a.fechaSubida',
+      ])
+      .where('a.expedienteId = :expedienteId', { expedienteId })
+      .getMany();
+    return rows.map((r) => this.toMeta(r));
+  }
+
+  /** Carga UN archivo completo con su contenido binario para servir al cliente. */
+  async findOneWithContent(id: string): Promise<ArchivoMultimedia | null> {
+    const found = await this.repo.findOne({ where: { id } });
+    return found ? this.toEntity(found) : null;
   }
 
   async saveFichaPDF(expedienteId: string, archivo: ArchivoMultimedia): Promise<ArchivoMultimedia> {
-    const existing = await this.repo.findOne({ where: { expedienteId, tipo: 'ficha_pdf' } });
+    const existing = await this.repo
+      .createQueryBuilder('a')
+      .select(['a.id'])
+      .where('a.expedienteId = :expedienteId AND a.tipo = :tipo', { expedienteId, tipo: 'ficha_pdf' })
+      .getOne();
     const orm = this.repo.create({
       id: existing?.id,
       ...archivo,
@@ -43,7 +61,7 @@ export class MultimediaOrmAdapter implements MultimediaRepositoryPort {
     return found ? this.toEntity(found) : null;
   }
 
-  private toEntity(orm: ArchivoMultimediaOrmEntity): ArchivoMultimedia {
+  private toMeta(orm: ArchivoMultimediaOrmEntity): Omit<ArchivoMultimedia, 'contenido'> {
     const a = new ArchivoMultimedia();
     a.id = orm.id;
     a.expedienteId = orm.expedienteId;
@@ -52,9 +70,14 @@ export class MultimediaOrmAdapter implements MultimediaRepositoryPort {
     a.nombre = orm.nombre;
     a.mimeType = orm.mimeType;
     a.tamanoBytes = Number(orm.tamanoBytes);
-    a.contenido = orm.contenido;
     a.subidoPor = orm.subidoPor;
     a.fechaSubida = orm.fechaSubida;
+    return a;
+  }
+
+  private toEntity(orm: ArchivoMultimediaOrmEntity): ArchivoMultimedia {
+    const a = this.toMeta(orm) as ArchivoMultimedia;
+    a.contenido = orm.contenido;
     return a;
   }
 }

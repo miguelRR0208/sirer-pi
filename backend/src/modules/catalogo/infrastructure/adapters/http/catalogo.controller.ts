@@ -116,9 +116,10 @@ export class CatalogoController {
     if (!expediente || !expediente.publicado || expediente.estado === 'Eliminado') {
       throw new NotFoundException('Registro no encontrado');
     }
-    const archivos = await this.multimediaRepo.findByExpedienteId(id);
-    const archivo = archivos.find((a) => a.id === archivoId && a.tipo !== 'ficha_pdf');
-    if (!archivo) throw new NotFoundException('Archivo no encontrado');
+    const archivo = await this.multimediaRepo.findOneWithContent(archivoId);
+    if (!archivo || archivo.expedienteId !== id || archivo.tipo === 'ficha_pdf') {
+      throw new NotFoundException('Archivo no encontrado');
+    }
 
     res.setHeader('Content-Type', archivo.mimeType);
     res.setHeader('Content-Disposition', `inline; filename="${archivo.nombre}"`);

@@ -25,19 +25,27 @@ export class MultimediaController {
   @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   async listarMultimedia(@Param('id') id: string) {
     const archivos = await this.multimediaRepo.findByExpedienteId(id);
-    return archivos.map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, seccion: a.seccion ?? null, tamanoBytes: a.tamanoBytes }));
+    return archivos.map((a) => ({
+      id: a.id,
+      nombre: a.nombre,
+      mimeType: a.mimeType,
+      tipo: a.tipo,
+      seccion: a.seccion ?? null,
+      tamanoBytes: a.tamanoBytes,
+    }));
   }
 
   @Get(':id/multimedia/:archivoId')
   @Roles('Investigador', 'Administrador', 'AutoridadIndigena')
   async servirArchivo(
-    @Param('id') id: string,
+    @Param('id') expedienteId: string,
     @Param('archivoId') archivoId: string,
     @Res() res: Response,
   ) {
-    const archivos = await this.multimediaRepo.findByExpedienteId(id);
-    const archivo = archivos.find((a) => a.id === archivoId && a.tipo !== 'ficha_pdf');
-    if (!archivo) throw new NotFoundException('Archivo no encontrado');
+    const archivo = await this.multimediaRepo.findOneWithContent(archivoId);
+    if (!archivo || archivo.expedienteId !== expedienteId || archivo.tipo === 'ficha_pdf') {
+      throw new NotFoundException('Archivo no encontrado');
+    }
     res.setHeader('Content-Type', archivo.mimeType);
     res.setHeader('Content-Disposition', `inline; filename="${archivo.nombre}"`);
     res.setHeader('Cache-Control', 'private, max-age=3600');
@@ -70,10 +78,11 @@ export class MultimediaController {
   @Delete(':id/multimedia/:archivoId')
   @HttpCode(204)
   @Roles('Investigador', 'AutoridadIndigena')
-  async eliminarArchivo(@Param('id') id: string, @Param('archivoId') archivoId: string) {
-    const archivos = await this.multimediaRepo.findByExpedienteId(id);
-    const archivo = archivos.find((a) => a.id === archivoId);
-    if (!archivo) throw new NotFoundException('Archivo no encontrado');
+  async eliminarArchivo(@Param('id') expedienteId: string, @Param('archivoId') archivoId: string) {
+    const archivo = await this.multimediaRepo.findOneWithContent(archivoId);
+    if (!archivo || archivo.expedienteId !== expedienteId) {
+      throw new NotFoundException('Archivo no encontrado');
+    }
     await this.multimediaRepo.delete(archivoId);
   }
 
