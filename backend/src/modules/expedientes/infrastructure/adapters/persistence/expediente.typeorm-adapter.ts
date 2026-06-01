@@ -44,7 +44,15 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
       .where('e.estado != :eliminado', { eliminado: 'Eliminado' });
 
     if (restriccion.rol === 'Investigador') {
-      qb.andWhere('e.investigador_id = :uid', { uid: restriccion.usuarioId });
+      qb.andWhere(
+        '(e.investigador_id = :uid OR e.investigadores_asignados @> :uidArr::jsonb)',
+        { uid: restriccion.usuarioId, uidArr: JSON.stringify([restriccion.usuarioId]) },
+      );
+    }
+    if (restriccion.rol === 'AutoridadIndigena') {
+      qb.andWhere(`e.autoridades_asignadas @> :uid::jsonb`, {
+        uid: JSON.stringify([restriccion.usuarioId]),
+      });
     }
     if (filtros.puebloOriginario) {
       qb.andWhere('e.pueblo_originario ILIKE :po', { po: `%${filtros.puebloOriginario}%` });
@@ -73,8 +81,23 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
   async findByIdConPermiso(id: string, usuarioId: string, rol: string): Promise<Expediente | null> {
     const found = await this.repo.findOne({ where: { id } });
     if (!found || found.estado === 'Eliminado') return null;
-    if (rol === 'Investigador' && found.investigadorId !== usuarioId) return null;
+    if (rol === 'Investigador') {
+      const asignados: string[] = found.investigadoresAsignados ?? [];
+      if (found.investigadorId !== usuarioId && !asignados.includes(usuarioId)) return null;
+    }
+    if (rol === 'AutoridadIndigena') {
+      const asignadas: string[] = found.autoridadesAsignadas ?? [];
+      if (!asignadas.includes(usuarioId)) return null;
+    }
     return this.toEntity(found);
+  }
+
+  async asignarAutoridades(expedienteId: string, autoridadesIds: string[]): Promise<void> {
+    await this.repo.update({ id: expedienteId }, { autoridadesAsignadas: autoridadesIds });
+  }
+
+  async asignarInvestigadores(expedienteId: string, investigadoresIds: string[]): Promise<void> {
+    await this.repo.update({ id: expedienteId }, { investigadoresAsignados: investigadoresIds });
   }
 
   async updateSeccion(id: string, seccion: SeccionExpediente, datos: any): Promise<Expediente> {
@@ -182,6 +205,8 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     exp.comoSeLlega = orm.comoSeLlega;
     exp.estado = orm.estado;
     exp.investigadorId = orm.investigadorId;
+    exp.autoridadesAsignadas = orm.autoridadesAsignadas ?? [];
+    exp.investigadoresAsignados = orm.investigadoresAsignados ?? [];
     exp.bajaPor = orm.bajaPor;
     exp.fechaBaja = orm.fechaBaja;
     exp.fichaFisicaCargada = orm.fichaFisicaCargada ?? false;

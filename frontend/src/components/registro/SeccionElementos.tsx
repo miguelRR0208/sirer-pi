@@ -4,9 +4,11 @@ import { expedientesApi } from '../../api/expedientes';
 const TIPOS_ELEMENTO = ['Natural', 'Natural transformado'] as const;
 
 const FORMAS_ELEMENTO = [
-  'Montaña', 'Cerro', 'Colina', 'Barranca', 'Río', 'Arroyo', 'Manantial',
-  'Lago', 'Laguna', 'Cascada', 'Cueva', 'Cañada', 'Valle', 'Llanura',
-  'Roca', 'Árbol', 'Bosque', 'Selva', 'Otro',
+  'Nacimiento de agua', 'Ojo de agua', 'Manantial', 'Río', 'Arroyo', 'Estanque',
+  'Planta', 'Árbol',
+  'Camino', 'Vereda', 'Sendero', 'Lugar de limpia',
+  'Cuerpo rocoso', 'Piedra', 'Peñasco', 'Barranco', 'Cueva', 'Monolito', 'Pozo',
+  'Otro',
 ] as const;
 
 interface Elemento {
@@ -15,6 +17,7 @@ interface Elemento {
   ancestroDeidad: string;
   descripcionUso: string;
   caracteristicas: string;
+  elementosLugar: string;
   medidasLongAlt: string;
 }
 
@@ -26,7 +29,7 @@ interface Props {
 }
 
 const ELEMENTO_VACIO: Elemento = {
-  tipo: '', forma: '', ancestroDeidad: '', descripcionUso: '', caracteristicas: '', medidasLongAlt: '',
+  tipo: '', forma: '', ancestroDeidad: '', descripcionUso: '', caracteristicas: '', elementosLugar: '', medidasLongAlt: '',
 };
 
 function toFormElemento(raw: any): Elemento {
@@ -36,15 +39,16 @@ function toFormElemento(raw: any): Elemento {
     ancestroDeidad: raw.ancestroDeidad ?? raw.ancestros_biblioteca ?? raw.ancestrosBiblioteca ?? '',
     descripcionUso: raw.descripcionUso ?? raw.descripcion_uso ?? '',
     caracteristicas: raw.caracteristicas ?? '',
+    elementosLugar: raw.elementosLugar ?? raw.elementos_lugar ?? '',
     medidasLongAlt: raw.medidasLongAlt ?? raw.medidas_long_alt ?? '',
   };
 }
 
 export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
+  const [descripcionGeneral, setDescripcionGeneral] = useState('');
   const [elementos, setElementos] = useState<Elemento[]>(
     initialData && initialData.length > 0 ? initialData.map(toFormElemento) : [{ ...ELEMENTO_VACIO }],
   );
-  const [fotoBase64, setFotoBase64] = useState('');
   const [guardando, setGuardando] = useState(false);
 
   const agregar = () => setElementos((e) => [...e, { ...ELEMENTO_VACIO }]);
@@ -52,14 +56,6 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
 
   const editar = (i: number, k: keyof Elemento, v: string) =>
     setElementos((elems) => elems.map((el, idx) => (idx === i ? { ...el, [k]: v } : el)));
-
-  const handleFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setFotoBase64(reader.result as string);
-    reader.readAsDataURL(file);
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -72,6 +68,7 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
         ...(el.ancestroDeidad && { ancestroDeidad: el.ancestroDeidad }),
         ...(el.descripcionUso && { descripcionUso: el.descripcionUso }),
         ...(el.caracteristicas && { caracteristicas: el.caracteristicas }),
+        ...(el.elementosLugar && { elementosLugar: el.elementosLugar }),
         ...(el.medidasLongAlt && { medidasLongAlt: el.medidasLongAlt }),
       })),
     };
@@ -80,21 +77,53 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
     onSiguiente();
   };
 
+  const buildPayload = () => {
+    const elementosValidos = elementos.filter((el) => el.tipo && el.forma);
+    return {
+      elementos: elementosValidos.map((el) => ({
+        tipo: el.tipo,
+        forma: el.forma,
+        ...(el.ancestroDeidad && { ancestroDeidad: el.ancestroDeidad }),
+        ...(el.descripcionUso && { descripcionUso: el.descripcionUso }),
+        ...(el.caracteristicas && { caracteristicas: el.caracteristicas }),
+        ...(el.elementosLugar && { elementosLugar: el.elementosLugar }),
+        ...(el.medidasLongAlt && { medidasLongAlt: el.medidasLongAlt }),
+      })),
+    };
+  };
+
+  const handleAnteriorConGuardado = async () => {
+    await expedientesApi.editarElementos(expedienteId, buildPayload()).catch(() => null);
+    onAnterior();
+  };
+
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 4 — Elementos Naturales del Lugar</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>4. Conformación del Espacio Sagrado. Naturales y/o Naturales Transformados</h2>
+
+      <div className="field">
+        <label>Descripción general del lugar</label>
+        <textarea
+          className="textarea"
+          placeholder="Describe el lugar mencionando los elementos naturales y/o naturales transformados que conforman el espacio sagrado."
+          value={descripcionGeneral}
+          onChange={(e) => setDescripcionGeneral(e.target.value)}
+          style={{ minHeight: 80 }}
+        />
+      </div>
 
       <div className="card" style={{ padding: 0, overflow: 'auto' }}>
         <table className="table">
           <thead>
             <tr>
               <th>#</th>
-              <th>Tipo</th>
-              <th>Forma</th>
-              <th>Ancestro / Deidad</th>
-              <th>Descripción / Uso</th>
-              <th>Características</th>
-              <th>Medidas (L/A/P)</th>
+              <th>*Tipo Natural / Natural transformado</th>
+              <th>*Forma Natural / Natural transformado</th>
+              <th>Ancestro / Deidad / Santo</th>
+              <th>Uso del lugar</th>
+              <th>Características del lugar</th>
+              <th>Elementos del lugar Natural / Natural transformado</th>
+              <th>Medidas (L/AN/AL/P)</th>
               <th></th>
             </tr>
           </thead>
@@ -114,7 +143,7 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
                     {FORMAS_ELEMENTO.map((f) => <option key={f} value={f}>{f}</option>)}
                   </select>
                 </td>
-                {(['ancestroDeidad', 'descripcionUso', 'caracteristicas', 'medidasLongAlt'] as (keyof Elemento)[]).map((k) => (
+                {(['ancestroDeidad', 'descripcionUso', 'caracteristicas', 'elementosLugar', 'medidasLongAlt'] as (keyof Elemento)[]).map((k) => (
                   <td key={k}>
                     <input
                       className="input"
@@ -142,22 +171,13 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
         Agregar elemento natural
       </button>
 
-      {/* Croquis / Foto del lugar */}
-      <div className="card">
-        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Croquis o Fotografía del Lugar</h3>
-        <input type="file" accept="image/*" onChange={handleFoto} style={{ fontSize: 13 }} />
-        {fotoBase64 && (
-          <img src={fotoBase64} alt="Croquis o foto" style={{ marginTop: 8, maxWidth: '100%', maxHeight: 220, borderRadius: 6, objectFit: 'contain' }} />
-        )}
-      </div>
-
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Los datos se guardan como borrador automáticamente</span>
         <div style={{ display: 'flex', gap: 12 }}>
-          <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+          <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
           <button type="submit" className="btn btn-primary" disabled={guardando}>
             {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
-            Siguiente: Conservación
+            Siguiente: Cartografía
             <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
           </button>
         </div>

@@ -33,6 +33,17 @@ export class UsuarioOrmAdapter implements UsuarioRepositoryPort {
     return orms.map((o) => this.toEntity(o));
   }
 
+  async findByRol(rol: string, busqueda?: string): Promise<Usuario[]> {
+    const qb = this.repo.createQueryBuilder('u')
+      .where('u.rol = :rol', { rol })
+      .andWhere('u.activo = true');
+    if (busqueda) {
+      qb.andWhere('(u.nombre_completo ILIKE :q OR u.username ILIKE :q)', { q: `%${busqueda}%` });
+    }
+    const orms = await qb.getMany();
+    return orms.map((o) => this.toEntity(o));
+  }
+
   async darDeBaja(id: string, adminId: string): Promise<void> {
     await this.repo.update(id, {
       activo: false,

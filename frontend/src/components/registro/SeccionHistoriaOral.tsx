@@ -106,9 +106,28 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
     }
   };
 
+  const handleAnteriorConGuardado = async () => {
+    const payload: Record<string, unknown> = {
+      historiaRelatos: historiaRelatos || undefined,
+      informantes: informantes.filter((inf) => inf.nombre.trim()).map((inf) => ({
+        nombre: inf.nombre,
+        ...(inf.procedencia && { procedencia: inf.procedencia }),
+        ...(inf.cargoRol && { cargoRol: inf.cargoRol }),
+      })),
+      rituales: rituales.filter((r) => r.nombre.trim()).map((r) => ({
+        tipo: r.tipo || 'otro',
+        nombre: r.nombre,
+        ...(r.temporalidad && { temporalidad: r.temporalidad }),
+        ...(r.descripcion && { descripcion: r.descripcion }),
+      })),
+    };
+    await expedientesApi.editarHistoriaOral(expedienteId, payload).catch(() => null);
+    onAnterior();
+  };
+
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 3 — Historia Oral y Rituales</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>3. Uso Social — Historia, Relatos y Rituales</h2>
       {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '8px 12px', background: '#FEF2F2', borderRadius: 6 }}>{error}</p>}
 
       <div className="field">
@@ -205,7 +224,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
-        <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>
+        <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
           Siguiente: Elementos

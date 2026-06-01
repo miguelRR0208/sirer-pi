@@ -47,6 +47,9 @@ export class UbicacionGeograficaOrmEntity {
   @Column({ nullable: true })
   utm: string | null;
 
+  @Column({ name: 'punto_referencia_gps', nullable: true })
+  puntoReferenciaGps: string | null;
+
   @Column({ name: 'puntos_poligonal', type: 'jsonb', default: '[]' })
   puntosPoligonal: Array<{ puntoReferencia: string; utm: string; margenError?: number; altura?: number }>;
 

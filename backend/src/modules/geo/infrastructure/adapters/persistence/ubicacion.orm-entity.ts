@@ -50,6 +50,9 @@ export class UbicacionOrmEntity {
   @Column({ nullable: true })
   utm: string | null;
 
+  @Column({ name: 'punto_referencia_gps', nullable: true })
+  puntoReferenciaGps: string | null;
+
   @Column({ name: 'puntos_poligonal', type: 'jsonb', default: '[]' })
   puntosPoligonal: PuntoPoligonal[];
 

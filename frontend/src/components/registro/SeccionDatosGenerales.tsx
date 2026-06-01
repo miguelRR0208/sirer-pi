@@ -55,7 +55,7 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 1 — Datos Generales</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>1. Datos Generales</h2>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div className="field">
@@ -66,8 +66,8 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
           </select>
         </div>
         <div className="field">
-          <label>Nuevo Agente / Ejido / Localidad</label>
-          <input className="input" placeholder="Nuevo Agente / Ejido / Localidad" value={form.nucleoAgrario} onChange={(e) => set('nucleoAgrario', e.target.value)} />
+          <label>Núcleo Agrario / Ejido / Localidad</label>
+          <input className="input" placeholder="Núcleo Agrario / Ejido / Localidad" value={form.nucleoAgrario} onChange={(e) => set('nucleoAgrario', e.target.value)} />
         </div>
         <div className="field">
           <label>Comunidad<span className="required">*</span></label>
@@ -110,7 +110,6 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, paddingTop: 8 }}>
-        <button type="button" className="btn btn-secondary" onClick={onGuardarBorrador ? () => onGuardarBorrador(form) : undefined}>Guardar</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando ? <span className="spinner" style={{ width: 14, height: 14 }} /> : null}
           Siguiente Sección

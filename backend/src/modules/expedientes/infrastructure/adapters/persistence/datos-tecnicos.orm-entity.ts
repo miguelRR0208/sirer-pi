@@ -20,14 +20,32 @@ export class DatosTecnicosOrmEntity {
   @Column({ name: 'numero_fotografias', nullable: true })
   numeroFotografias: number | null;
 
+  @Column({ name: 'foto_archivo_desde', nullable: true })
+  fotoArchivoDesde: string | null;
+
+  @Column({ name: 'foto_archivo_hasta', nullable: true })
+  fotoArchivoHasta: string | null;
+
   @Column({ name: 'numero_grabaciones', nullable: true })
   numeroGrabaciones: number | null;
+
+  @Column({ name: 'grabacion_archivo_desde', nullable: true })
+  grabacionArchivoDesde: string | null;
+
+  @Column({ name: 'grabacion_archivo_hasta', nullable: true })
+  grabacionArchivoHasta: string | null;
 
   @Column({ name: 'duracion_total_grabaciones', nullable: true })
   duracionTotalGrabaciones: string | null;
 
   @Column({ name: 'numero_georreferencias', nullable: true })
   numeroGeorreferencias: number | null;
+
+  @Column({ name: 'geo_archivo_desde', nullable: true })
+  geoArchivoDesde: string | null;
+
+  @Column({ name: 'geo_archivo_hasta', nullable: true })
+  geoArchivoHasta: string | null;
 
   @Column({ name: 'integrantes_equipo', type: 'jsonb', default: '[]' })
   integrantesEquipo: string[];

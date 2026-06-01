@@ -17,7 +17,8 @@ export class ModificarUsuarioUseCase {
     if (!usuario) {
       throw new UsuarioNoEncontradoException();
     }
-    const actualizado = this.domainService.aplicarModificacion(usuario, input);
+    const nuevoHash = input.password ? await this.domainService.hashPassword(input.password) : undefined;
+    const actualizado = this.domainService.aplicarModificacion(usuario, input, nuevoHash);
     const guardado = await this.usuarioRepo.save(actualizado);
     return { id: guardado.id, rol: guardado.rol, fechaActualizacion: guardado.actualizadoEn };
   }

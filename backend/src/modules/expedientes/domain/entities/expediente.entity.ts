@@ -41,6 +41,8 @@ export class Expediente {
   comoSeLlega: string | null;
   estado: EstadoExpediente;
   investigadorId: string;
+  autoridadesAsignadas: string[];
+  investigadoresAsignados: string[];
   bajaPor: string | null;
   fechaBaja: Date | null;
   fichaFisicaCargada: boolean;

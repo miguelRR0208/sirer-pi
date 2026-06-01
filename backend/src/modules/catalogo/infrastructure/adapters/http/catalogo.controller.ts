@@ -62,8 +62,8 @@ export class CatalogoController {
     const secciones = await this.obtenerSeccionesUseCase.execute(id);
     const todosLosArchivos = await this.multimediaRepo.findByExpedienteId(id);
     const multimedia = todosLosArchivos
-      .filter((a) => a.tipo !== 'ficha_pdf')
-      .map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, tamanoBytes: a.tamanoBytes }));
+      .filter((a) => a.tipo !== 'ficha_pdf' && a.seccion !== 'ubicacion' && a.seccion !== 'croquis')
+      .map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, seccion: a.seccion ?? null, tamanoBytes: a.tamanoBytes }));
 
     return {
       id: expediente.id,

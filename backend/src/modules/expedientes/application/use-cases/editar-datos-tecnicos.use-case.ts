@@ -31,9 +31,15 @@ export class EditarDatosTecnicosUseCase {
     datos.horaInicio = input.horaInicio ?? existing?.horaInicio ?? '';
     datos.horaFin = input.horaFin ?? existing?.horaFin ?? '';
     datos.numeroFotografias = input.numeroFotografias ?? existing?.numeroFotografias ?? null;
+    datos.fotoArchivoDesde = input.fotoArchivoDesde ?? existing?.fotoArchivoDesde ?? null;
+    datos.fotoArchivoHasta = input.fotoArchivoHasta ?? existing?.fotoArchivoHasta ?? null;
     datos.numeroGrabaciones = input.numeroGrabaciones ?? existing?.numeroGrabaciones ?? null;
+    datos.grabacionArchivoDesde = input.grabacionArchivoDesde ?? existing?.grabacionArchivoDesde ?? null;
+    datos.grabacionArchivoHasta = input.grabacionArchivoHasta ?? existing?.grabacionArchivoHasta ?? null;
     datos.duracionTotalGrabaciones = input.duracionTotalGrabaciones ?? existing?.duracionTotalGrabaciones ?? null;
     datos.numeroGeorreferencias = input.numeroGeorreferencias ?? existing?.numeroGeorreferencias ?? null;
+    datos.geoArchivoDesde = input.geoArchivoDesde ?? existing?.geoArchivoDesde ?? null;
+    datos.geoArchivoHasta = input.geoArchivoHasta ?? existing?.geoArchivoHasta ?? null;
     datos.integrantesEquipo = input.integrantesEquipo ?? existing?.integrantesEquipo ?? [];
     datos.comentariosFinales = input.comentariosFinales ?? existing?.comentariosFinales ?? null;
     datos.fechaActualizacion = new Date();

@@ -41,7 +41,7 @@ export class UsuarioDomainService {
     return u;
   }
 
-  aplicarModificacion(usuario: Usuario, input: ModificarUsuarioInput): Usuario {
+  aplicarModificacion(usuario: Usuario, input: ModificarUsuarioInput, nuevoPasswordHash?: string): Usuario {
     if (input.rol && !ROLES_VALIDOS.includes(input.rol)) {
       throw new CamposObligatoriosException(['rol']);
     }
@@ -49,6 +49,7 @@ export class UsuarioDomainService {
     if (input.email !== undefined) usuario.email = input.email;
     if (input.rol !== undefined) usuario.rol = input.rol;
     if (input.comunidad !== undefined) usuario.comunidad = input.comunidad;
+    if (nuevoPasswordHash) usuario.passwordHash = nuevoPasswordHash;
     usuario.actualizadoEn = new Date();
     return usuario;
   }

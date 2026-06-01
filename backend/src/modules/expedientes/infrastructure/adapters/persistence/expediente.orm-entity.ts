@@ -51,6 +51,12 @@ export class ExpedienteOrmEntity {
   @Column({ name: 'investigador_id' })
   investigadorId: string;
 
+  @Column({ name: 'autoridades_asignadas', type: 'jsonb', default: '[]' })
+  autoridadesAsignadas: string[];
+
+  @Column({ name: 'investigadores_asignados', type: 'jsonb', default: '[]' })
+  investigadoresAsignados: string[];
+
   @Column({ name: 'baja_por', nullable: true })
   bajaPor: string | null;
 

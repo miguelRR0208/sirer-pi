@@ -24,6 +24,7 @@ export class Ubicacion {
   altura: number | null;
   area: number | null;
   utm: string | null;
+  puntoReferenciaGps: string | null;
   puntosPoligonal: PuntoPoligonal[];
   croquis: Buffer | null;
   fechaActualizacion: Date;

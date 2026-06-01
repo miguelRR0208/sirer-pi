@@ -1,7 +1,8 @@
 import {
   Controller, Post, Get, Patch, Delete, Put,
-  Body, Param, Query, UseGuards, Request,
+  Body, Param, Query, UseGuards, Request, Inject,
 } from '@nestjs/common';
+import { IsArray, IsString } from 'class-validator';
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
@@ -29,6 +30,7 @@ import { EditarDatosTecnicosDto } from '../../../application/dto/editar-datos-te
 import { EditarAvalComunitarioDto } from '../../../application/dto/editar-aval-comunitario.dto';
 import { SeccionExpediente } from '../../../domain/entities/expediente.entity';
 import { UbicacionOrmAdapter } from '../persistence/ubicacion.typeorm-adapter';
+import { ExpedienteOrmAdapter } from '../persistence/expediente.typeorm-adapter';
 import { EditarUbicacionDto } from '../../../application/dto/editar-ubicacion.dto';
 import { IsIn } from 'class-validator';
 import { v4 as uuidv4 } from 'uuid';
@@ -36,6 +38,11 @@ import { v4 as uuidv4 } from 'uuid';
 class CambiarEstadoDto {
   @IsIn(['Borrador'])
   estado: string;
+}
+
+class AsignarAutoridadesDto {
+  @IsArray() @IsString({ each: true })
+  autoridadesIds: string[];
 }
 
 @Controller('expedientes')
@@ -57,6 +64,7 @@ export class ExpedienteController {
     private readonly publicarExpedienteUseCase: PublicarExpedienteUseCase,
     private readonly despublicarExpedienteUseCase: DespublicarExpedienteUseCase,
     private readonly ubicacionAdapter: UbicacionOrmAdapter,
+    private readonly expedienteAdapter: ExpedienteOrmAdapter,
   ) {}
 
   @Post()
@@ -178,6 +186,26 @@ export class ExpedienteController {
     @Request() req: any,
   ) {
     return this.editarAvalComunitarioUseCase.execute(id, { ...dto, expedienteId: id, usuarioRol: req.user.rol });
+  }
+
+  @Patch(':id/autoridades')
+  @Roles('Investigador')
+  async asignarAutoridades(
+    @Param('id') id: string,
+    @Body() dto: AsignarAutoridadesDto,
+  ) {
+    await this.expedienteAdapter.asignarAutoridades(id, dto.autoridadesIds);
+    return { expedienteId: id, autoridadesAsignadas: dto.autoridadesIds.length };
+  }
+
+  @Patch(':id/investigadores')
+  @Roles('AutoridadIndigena')
+  async asignarInvestigadores(
+    @Param('id') id: string,
+    @Body() dto: AsignarAutoridadesDto,
+  ) {
+    await this.expedienteAdapter.asignarInvestigadores(id, dto.autoridadesIds);
+    return { expedienteId: id, investigadoresAsignados: dto.autoridadesIds.length };
   }
 
   @Post(':id/publicar')
