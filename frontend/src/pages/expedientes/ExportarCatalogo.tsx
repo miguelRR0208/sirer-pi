@@ -74,8 +74,21 @@ export default function ExportarCatalogo() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       setMensaje('Exportación completada. El archivo se está descargando.');
-    } catch {
-      setError('Error al generar el archivo. Inténtalo de nuevo.');
+    } catch (err: any) {
+      let mensajeError = 'Error al generar el archivo. Inténtalo de nuevo.';
+      try {
+        const blob: Blob | undefined = err?.response?.data;
+        if (blob instanceof Blob) {
+          const text = await blob.text();
+          const json = JSON.parse(text);
+          if (json?.message) {
+            mensajeError = Array.isArray(json.message)
+              ? json.message.join(', ')
+              : String(json.message);
+          }
+        }
+      } catch { /* mantener mensaje genérico si no se puede parsear */ }
+      setError(mensajeError);
     } finally {
       setExportando(false);
     }
