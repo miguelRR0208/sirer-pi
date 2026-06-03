@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
@@ -46,9 +46,20 @@ function RutaInicial() {
 }
 
 function CatchAll() {
-  const { usuario } = useAuth();
-  if (usuario?.rol === 'Administrador') return <Navigate to="/usuarios" replace />;
-  return <Navigate to="/dashboard" replace />;
+  const navigate = useNavigate();
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh', gap: 12, textAlign: 'center' }}>
+      <span className="material-icons" style={{ fontSize: 52, color: 'var(--color-text-muted)' }}>search_off</span>
+      <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>Página no encontrada</h2>
+      <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>
+        La dirección que escribiste no existe en el sistema.
+      </p>
+      <button className="btn btn-primary" onClick={() => navigate('/')}>
+        <span className="material-icons" style={{ fontSize: 16 }}>home</span>
+        Volver al inicio
+      </button>
+    </div>
+  );
 }
 
 function AppRoutes() {
