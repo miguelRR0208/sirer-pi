@@ -64,6 +64,27 @@ export class CatalogoController {
     return { registros, total, pagina, limite };
   }
 
+  // ─── Exportar (usuario autenticado) ───────────────────────────────────────
+
+  @Get('mis-expedientes')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Investigador', 'AutoridadIndigena')
+  async misExpedientes(@Request() req: any) {
+    const { items } = await this.expedienteRepo.buscar(
+      { pagina: 1, limite: 1000 },
+      { rol: req.user.rol, usuarioId: req.user.id },
+    );
+    return items.map((exp) => ({
+      id: exp.id,
+      folio: exp.folio,
+      nombreLugar: exp.nombreLugar,
+      comunidad: exp.comunidad,
+      puebloOriginario: exp.puebloOriginario,
+      estado: exp.estado,
+      fechaCreacion: exp.fechaCreacion,
+    }));
+  }
+
   @Get(':id')
   async obtenerRegistroPublico(@Param('id') id: string) {
     const expediente = await this.expedienteRepo.findById(id);
@@ -136,27 +157,6 @@ export class CatalogoController {
     res.setHeader('Content-Disposition', `inline; filename="${archivo.nombre}"`);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.end(archivo.contenido);
-  }
-
-  // ─── Exportar (usuario autenticado) ───────────────────────────────────────
-
-  @Get('mis-expedientes')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('Investigador', 'AutoridadIndigena')
-  async misExpedientes(@Request() req: any) {
-    const { items } = await this.expedienteRepo.buscar(
-      { pagina: 1, limite: 1000 },
-      { rol: req.user.rol, usuarioId: req.user.id },
-    );
-    return items.map((exp) => ({
-      id: exp.id,
-      folio: exp.folio,
-      nombreLugar: exp.nombreLugar,
-      comunidad: exp.comunidad,
-      puebloOriginario: exp.puebloOriginario,
-      estado: exp.estado,
-      fechaCreacion: exp.fechaCreacion,
-    }));
   }
 
   @Post('exportar')
