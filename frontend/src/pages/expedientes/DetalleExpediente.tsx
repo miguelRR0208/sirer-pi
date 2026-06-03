@@ -120,47 +120,14 @@ interface PanelProps {
   archivos: ArchivoMeta[];
   expedienteId: string;
   titulo: string;
-  accept?: string;
-  seccion?: string;
-  puedeEditar: boolean;
-  onActualizar: () => void;
 }
 
-function PanelMultimedia({ archivos, expedienteId, titulo, accept, seccion, puedeEditar, onActualizar }: PanelProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [subiendo, setSubiendo] = useState(false);
-  const [errorSubida, setErrorSubida] = useState('');
+function PanelMultimedia({ archivos, expedienteId, titulo }: PanelProps) {
   const [idx, setIdx] = useState(0);
-  const [eliminando, setEliminando] = useState<string | null>(null);
+  const [eliminando] = useState<string | null>(null);
 
   const actual = archivos[Math.min(idx, archivos.length - 1)];
   const url = actual ? `/expedientes/${expedienteId}/multimedia/${actual.id}` : '';
-
-  const handleSubir = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (!files.length) return;
-    setSubiendo(true);
-    setErrorSubida('');
-    try {
-      await expedientesApi.cargarMultimedia(expedienteId, files, seccion);
-      onActualizar();
-      setIdx(0);
-    } catch {
-      setErrorSubida('Error al subir archivos. Verifica tamaño y formato.');
-    } finally {
-      setSubiendo(false);
-      if (inputRef.current) inputRef.current.value = '';
-    }
-  };
-
-  const handleEliminar = async (archivoId: string) => {
-    setEliminando(archivoId);
-    try {
-      await expedientesApi.eliminarMultimedia(expedienteId, archivoId);
-      onActualizar();
-      setIdx(Math.max(0, idx - 1));
-    } catch { } finally { setEliminando(null); }
-  };
 
   return (
     <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
@@ -168,24 +135,11 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, seccion, pued
         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
           {titulo} ({archivos.length})
         </span>
-        {puedeEditar && (
-          <>
-            <input ref={inputRef} type="file" multiple accept={accept} style={{ display: 'none' }} onChange={handleSubir} />
-            <button className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }}
-              onClick={() => inputRef.current?.click()} disabled={subiendo}>
-              {subiendo
-                ? <span className="spinner" style={{ width: 12, height: 12 }} />
-                : <span className="material-icons" style={{ fontSize: 14, verticalAlign: 'middle' }}>upload</span>}
-              {subiendo ? ' Subiendo…' : ' Subir archivos'}
-            </button>
-          </>
-        )}
       </div>
-      {errorSubida && <p style={{ color: 'var(--color-danger)', fontSize: 12, marginBottom: 8 }}>{errorSubida}</p>}
 
       {archivos.length === 0 ? (
         <p style={{ fontSize: 13, color: 'var(--color-text-muted)', textAlign: 'center', padding: '16px 0' }}>
-          Sin archivos. {puedeEditar ? 'Usa el botón "Subir archivos" para agregar.' : ''}
+          Sin archivos.
         </p>
       ) : (
         <>
@@ -204,12 +158,6 @@ function PanelMultimedia({ archivos, expedienteId, titulo, accept, seccion, pued
                   <span className="material-icons">chevron_right</span>
                 </button>
               </>
-            )}
-            {puedeEditar && (
-              <button onClick={() => handleEliminar(actual.id)} disabled={eliminando === actual.id}
-                style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(220,38,38,0.85)', border: 'none', borderRadius: '50%', width: 30, height: 30, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {eliminando === actual.id ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <span className="material-icons" style={{ fontSize: 16 }}>delete</span>}
-              </button>
             )}
           </div>
           <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 4 }}>
@@ -334,6 +282,17 @@ export default function DetalleExpediente() {
   const handleEliminar = async () => {
     if (!id) return;
     setEliminando(true);
+    try {
+      const blob = await expedientesApi.exportarCatalogo(['datosGenerales', 'ubicacion', 'historiaOral', 'elementos', 'conservacion', 'datosTecnicos'], true);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `expediente-${expediente?.nombreLugar?.replace(/[^a-zA-Z0-9]/g, '_') ?? id}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch { }
     await expedientesApi.eliminar(id).catch(() => null);
     navigate('/expedientes');
   };
@@ -380,8 +339,7 @@ export default function DetalleExpediente() {
                 </div>
               )}
             </div>
-            <PanelMultimedia archivos={fotos} expedienteId={id!} titulo="Fotografías del sitio"
-              accept="image/*" seccion="general" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+            <PanelMultimedia archivos={fotos} expedienteId={id!} titulo="Fotografías del sitio" />
           </div>
         );
 
@@ -483,8 +441,7 @@ export default function DetalleExpediente() {
                 )}
               </>
             )}
-            <PanelMultimedia archivos={audiosVideos} expedienteId={id!} titulo="Grabaciones de audio y video"
-              accept="audio/*,video/*" seccion="historiaOral" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+            <PanelMultimedia archivos={audiosVideos} expedienteId={id!} titulo="Grabaciones de audio y video" />
           </div>
         );
       }
@@ -524,30 +481,25 @@ export default function DetalleExpediente() {
             <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: 0 }}>
               Croquis / representación de informante y/o portador cultural
             </p>
-            <PanelMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis del lugar"
-              accept="image/*" seccion="croquis" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+            <PanelMultimedia archivos={croquis} expedienteId={id!} titulo="Croquis del lugar" />
           </div>
         );
 
       case 5: {
         const c = secciones.conservacion;
-        const danos = c?.danosHumanos || c?.danosNaturales;
-        const riesgos = c?.riesgosHumanos || c?.riesgosNaturales;
-        if (!danos && !riesgos) return <EmptyState mensaje="Sin datos de conservación registrados. Completar en el formulario de edición." />;
+        const hayDatos = c && (c.danosHumanos || c.danosNaturales || c.riesgosHumanos || c.riesgosNaturales);
+        if (!hayDatos && fotosConservacion.length === 0) return <EmptyState mensaje="Sin datos de conservación registrados. Completar en el formulario de edición." />;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            {danos && (
-              <div className="card">
-                <Campo label="Daños (humanos o naturales)" value={danos} />
+            {hayDatos && (
+              <div className="card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                {c?.danosHumanos && <div><Campo label="Daños humanos" value={c.danosHumanos} /></div>}
+                {c?.danosNaturales && <div><Campo label="Daños naturales" value={c.danosNaturales} /></div>}
+                {c?.riesgosHumanos && <div><Campo label="Riesgos humanos" value={c.riesgosHumanos} /></div>}
+                {c?.riesgosNaturales && <div><Campo label="Riesgos naturales" value={c.riesgosNaturales} /></div>}
               </div>
             )}
-            {riesgos && (
-              <div className="card">
-                <Campo label="Riesgos (humanos o naturales)" value={riesgos} />
-              </div>
-            )}
-            <PanelMultimedia archivos={fotosConservacion} expedienteId={id!} titulo="Evidencias fotográficas"
-              accept="image/*" seccion="conservacion" puedeEditar={puedeEditar} onActualizar={recargarMultimedia} />
+            <PanelMultimedia archivos={fotosConservacion} expedienteId={id!} titulo="Evidencias fotográficas" />
           </div>
         );
       }
@@ -629,7 +581,12 @@ export default function DetalleExpediente() {
         <button className="btn-icon" onClick={() => navigate(esAdmin ? '/dashboard' : '/expedientes')}>
           <span className="material-icons" style={{ fontSize: 18, color: 'var(--color-text-secondary)' }}>arrow_back</span>
         </button>
-        <h1 style={{ fontSize: 20, fontWeight: 700, flex: 1 }}>{expediente.nombreLugar}</h1>
+        <div style={{ flex: 1 }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0 }}>{expediente.nombreLugar}</h1>
+          {(expediente as any).folio && (
+            <span style={{ fontSize: 11, color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>Folio: {(expediente as any).folio}</span>
+          )}
+        </div>
         <Badge estado={expediente.estado} />
         {expediente.publicado && (
           <span className="badge" style={{ background: '#D1FAE5', color: '#065F46' }}>

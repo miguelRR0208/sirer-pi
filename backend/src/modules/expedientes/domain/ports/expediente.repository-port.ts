@@ -6,6 +6,9 @@ export interface BusquedaExpedienteInput {
   nombreLugar?: string;
   tipoEspacio?: string;
   estado?: string;
+  folio?: string;
+  numeroLevantamiento?: string;
+  busquedaGeneral?: string;
   pagina?: number;
   limite?: number;
 }

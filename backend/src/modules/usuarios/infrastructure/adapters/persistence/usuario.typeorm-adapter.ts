@@ -17,6 +17,11 @@ export class UsuarioOrmAdapter implements UsuarioRepositoryPort {
     return orm ? this.toEntity(orm) : null;
   }
 
+  async findByEmail(email: string): Promise<Usuario | null> {
+    const orm = await this.repo.findOne({ where: { email } });
+    return orm ? this.toEntity(orm) : null;
+  }
+
   async findById(id: string): Promise<Usuario | null> {
     const orm = await this.repo.findOne({ where: { id } });
     return orm ? this.toEntity(orm) : null;
@@ -36,6 +41,17 @@ export class UsuarioOrmAdapter implements UsuarioRepositoryPort {
   async findByRol(rol: string, busqueda?: string): Promise<Usuario[]> {
     const qb = this.repo.createQueryBuilder('u')
       .where('u.rol = :rol', { rol })
+      .andWhere('u.activo = true');
+    if (busqueda) {
+      qb.andWhere('(u.nombre_completo ILIKE :q OR u.username ILIKE :q)', { q: `%${busqueda}%` });
+    }
+    const orms = await qb.getMany();
+    return orms.map((o) => this.toEntity(o));
+  }
+
+  async findByRoles(roles: string[], busqueda?: string): Promise<Usuario[]> {
+    const qb = this.repo.createQueryBuilder('u')
+      .where('u.rol IN (:...roles)', { roles })
       .andWhere('u.activo = true');
     if (busqueda) {
       qb.andWhere('(u.nombre_completo ILIKE :q OR u.username ILIKE :q)', { q: `%${busqueda}%` });

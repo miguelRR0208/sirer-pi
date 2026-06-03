@@ -46,6 +46,7 @@ describe('ExpedienteController', () => {
       { execute: mockPublicar }      as any,
       { execute: mockDespublicar }   as any,
       { upsert: jest.fn(), findByExpedienteId: jest.fn() } as any,
+      { save: jest.fn(), asignarAutoridades: jest.fn(), asignarInvestigadores: jest.fn(), buscar: jest.fn() } as any,
     );
     jest.clearAllMocks();
   });
@@ -284,11 +285,10 @@ describe('ExpedienteController', () => {
 
   // ─── CU-21: Publicar expediente en portal ────────────────────────────────
   describe('CU-21 — Publicar expediente en portal', () => {
-    it('actor autorizado: solo Administrador', () => {
+    it('actor autorizado: Investigador y AutoridadIndigena (CU-21/RN-PUB-03)', () => {
       const roles = rolesOf(ExpedienteController.prototype.publicarExpediente);
-      expect(roles).toContain('Administrador');
-      expect(roles).not.toContain('Investigador');
-      expect(roles).not.toContain('AutoridadIndigena');
+      expect(roles).toContain('Investigador');
+      expect(roles).toContain('AutoridadIndigena');
     });
 
     it('llama al use case con el expedienteId correcto', async () => {
@@ -303,11 +303,10 @@ describe('ExpedienteController', () => {
 
   // ─── CU-22: Despublicar expediente ────────────────────────────────────────
   describe('CU-22 — Despublicar expediente', () => {
-    it('actor autorizado: solo Administrador', () => {
+    it('actor autorizado: Investigador y AutoridadIndigena (CU-22/RN-PUB-03)', () => {
       const roles = rolesOf(ExpedienteController.prototype.despublicarExpediente);
-      expect(roles).toContain('Administrador');
-      expect(roles).not.toContain('Investigador');
-      expect(roles).not.toContain('AutoridadIndigena');
+      expect(roles).toContain('Investigador');
+      expect(roles).toContain('AutoridadIndigena');
     });
 
     it('llama al use case con el expedienteId correcto', async () => {

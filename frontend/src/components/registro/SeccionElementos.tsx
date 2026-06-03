@@ -15,21 +15,25 @@ interface Elemento {
   tipo: string;
   forma: string;
   ancestroDeidad: string;
-  descripcionUso: string;
+  usoLugar: string;
   caracteristicas: string;
   elementosLugar: string;
-  medidasLongAlt: string;
+  largoM: string;
+  anchoM: string;
+  altoM: string;
+  perimetroM: string;
 }
 
 interface Props {
   expedienteId: string;
   onSiguiente: () => void;
   onAnterior: () => void;
-  initialData?: Elemento[];
+  initialData?: any[];
 }
 
 const ELEMENTO_VACIO: Elemento = {
-  tipo: '', forma: '', ancestroDeidad: '', descripcionUso: '', caracteristicas: '', elementosLugar: '', medidasLongAlt: '',
+  tipo: '', forma: '', ancestroDeidad: '', usoLugar: '', caracteristicas: '', elementosLugar: '',
+  largoM: '', anchoM: '', altoM: '', perimetroM: '',
 };
 
 function toFormElemento(raw: any): Elemento {
@@ -37,10 +41,13 @@ function toFormElemento(raw: any): Elemento {
     tipo: raw.tipo ?? '',
     forma: raw.forma ?? '',
     ancestroDeidad: raw.ancestroDeidad ?? raw.ancestros_biblioteca ?? raw.ancestrosBiblioteca ?? '',
-    descripcionUso: raw.descripcionUso ?? raw.descripcion_uso ?? '',
+    usoLugar: raw.usoLugar ?? raw.descripcionUso ?? raw.descripcion_uso ?? '',
     caracteristicas: raw.caracteristicas ?? '',
     elementosLugar: raw.elementosLugar ?? raw.elementos_lugar ?? '',
-    medidasLongAlt: raw.medidasLongAlt ?? raw.medidas_long_alt ?? '',
+    largoM: raw.largoM != null ? String(raw.largoM) : '',
+    anchoM: raw.anchoM != null ? String(raw.anchoM) : '',
+    altoM: raw.altoM != null ? String(raw.altoM) : '',
+    perimetroM: raw.perimetroM != null ? String(raw.perimetroM) : '',
   };
 }
 
@@ -57,26 +64,6 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
   const editar = (i: number, k: keyof Elemento, v: string) =>
     setElementos((elems) => elems.map((el, idx) => (idx === i ? { ...el, [k]: v } : el)));
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setGuardando(true);
-    const elementosValidos = elementos.filter((el) => el.tipo && el.forma);
-    const payload = {
-      elementos: elementosValidos.map((el) => ({
-        tipo: el.tipo,
-        forma: el.forma,
-        ...(el.ancestroDeidad && { ancestroDeidad: el.ancestroDeidad }),
-        ...(el.descripcionUso && { descripcionUso: el.descripcionUso }),
-        ...(el.caracteristicas && { caracteristicas: el.caracteristicas }),
-        ...(el.elementosLugar && { elementosLugar: el.elementosLugar }),
-        ...(el.medidasLongAlt && { medidasLongAlt: el.medidasLongAlt }),
-      })),
-    };
-    await expedientesApi.editarElementos(expedienteId, payload).catch(() => null);
-    setGuardando(false);
-    onSiguiente();
-  };
-
   const buildPayload = () => {
     const elementosValidos = elementos.filter((el) => el.tipo && el.forma);
     return {
@@ -84,18 +71,42 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
         tipo: el.tipo,
         forma: el.forma,
         ...(el.ancestroDeidad && { ancestroDeidad: el.ancestroDeidad }),
-        ...(el.descripcionUso && { descripcionUso: el.descripcionUso }),
+        ...(el.usoLugar && { usoLugar: el.usoLugar }),
         ...(el.caracteristicas && { caracteristicas: el.caracteristicas }),
         ...(el.elementosLugar && { elementosLugar: el.elementosLugar }),
-        ...(el.medidasLongAlt && { medidasLongAlt: el.medidasLongAlt }),
+        ...(el.largoM !== '' && !isNaN(Number(el.largoM)) && { largoM: Number(el.largoM) }),
+        ...(el.anchoM !== '' && !isNaN(Number(el.anchoM)) && { anchoM: Number(el.anchoM) }),
+        ...(el.altoM !== '' && !isNaN(Number(el.altoM)) && { altoM: Number(el.altoM) }),
+        ...(el.perimetroM !== '' && !isNaN(Number(el.perimetroM)) && { perimetroM: Number(el.perimetroM) }),
       })),
     };
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setGuardando(true);
+    await expedientesApi.editarElementos(expedienteId, buildPayload()).catch(() => null);
+    setGuardando(false);
+    onSiguiente();
   };
 
   const handleAnteriorConGuardado = async () => {
     await expedientesApi.editarElementos(expedienteId, buildPayload()).catch(() => null);
     onAnterior();
   };
+
+  const inputNum = (i: number, k: keyof Elemento) => (
+    <input
+      className="input"
+      type="number"
+      step="any"
+      min="0"
+      style={{ width: 72, fontSize: 12, padding: '4px 6px' }}
+      value={elementos[i][k]}
+      onChange={(ev) => editar(i, k, ev.target.value)}
+      placeholder="—"
+    />
+  );
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -112,19 +123,22 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
         />
       </div>
 
-      <div className="card" style={{ padding: 0, overflow: 'auto' }}>
-        <table className="table">
+      <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
+        <table className="table" style={{ minWidth: 900 }}>
           <thead>
             <tr>
-              <th>#</th>
-              <th>*Tipo Natural / Natural transformado</th>
-              <th>*Forma Natural / Natural transformado</th>
+              <th style={{ width: 32 }}>#</th>
+              <th>*Tipo</th>
+              <th>*Forma</th>
               <th>Ancestro / Deidad / Santo</th>
               <th>Uso del lugar</th>
-              <th>Características del lugar</th>
-              <th>Elementos del lugar Natural / Natural transformado</th>
-              <th>Medidas (L/AN/AL/P)</th>
-              <th></th>
+              <th>Características</th>
+              <th>Elementos del lugar</th>
+              <th style={{ width: 76 }}>L (cm)</th>
+              <th style={{ width: 76 }}>AN (cm)</th>
+              <th style={{ width: 76 }}>AL (cm)</th>
+              <th style={{ width: 76 }}>P (cm)</th>
+              <th style={{ width: 36 }}></th>
             </tr>
           </thead>
           <tbody>
@@ -132,7 +146,7 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
               <tr key={i}>
                 <td style={{ color: 'var(--color-text-muted)', fontSize: 12, textAlign: 'center' }}>{i + 1}</td>
                 <td>
-                  <select className="select" style={{ minWidth: 160, fontSize: 12, padding: '4px 8px' }} value={el.tipo} onChange={(ev) => editar(i, 'tipo', ev.target.value)}>
+                  <select className="select" style={{ minWidth: 155, fontSize: 12, padding: '4px 8px' }} value={el.tipo} onChange={(ev) => editar(i, 'tipo', ev.target.value)}>
                     <option value="">Tipo</option>
                     {TIPOS_ELEMENTO.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
@@ -143,7 +157,7 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
                     {FORMAS_ELEMENTO.map((f) => <option key={f} value={f}>{f}</option>)}
                   </select>
                 </td>
-                {(['ancestroDeidad', 'descripcionUso', 'caracteristicas', 'elementosLugar', 'medidasLongAlt'] as (keyof Elemento)[]).map((k) => (
+                {(['ancestroDeidad', 'usoLugar', 'caracteristicas', 'elementosLugar'] as (keyof Elemento)[]).map((k) => (
                   <td key={k}>
                     <input
                       className="input"
@@ -153,6 +167,10 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
                     />
                   </td>
                 ))}
+                <td>{inputNum(i, 'largoM')}</td>
+                <td>{inputNum(i, 'anchoM')}</td>
+                <td>{inputNum(i, 'altoM')}</td>
+                <td>{inputNum(i, 'perimetroM')}</td>
                 <td>
                   {elementos.length > 1 && (
                     <button type="button" className="btn btn-ghost" style={{ padding: '4px 8px' }} onClick={() => eliminar(i)}>

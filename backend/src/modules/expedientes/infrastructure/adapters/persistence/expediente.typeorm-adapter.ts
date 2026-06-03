@@ -69,6 +69,18 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     if (filtros.estado) {
       qb.andWhere('e.estado = :est', { est: filtros.estado });
     }
+    if (filtros.folio) {
+      qb.andWhere('e.folio ILIKE :folio', { folio: `%${filtros.folio}%` });
+    }
+    if (filtros.numeroLevantamiento) {
+      qb.andWhere('e.numero_levantamiento ILIKE :nl2', { nl2: `%${filtros.numeroLevantamiento}%` });
+    }
+    if (filtros.busquedaGeneral) {
+      qb.andWhere(
+        '(e.nombre_lugar ILIKE :bg OR e.comunidad ILIKE :bg OR e.folio ILIKE :bg OR e.numero_levantamiento ILIKE :bg)',
+        { bg: `%${filtros.busquedaGeneral}%` },
+      );
+    }
 
     const pagina = filtros.pagina ?? 1;
     const limite = filtros.limite ?? 20;

@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { authApi } from '../api/auth';
 import { usuariosApi } from '../api/usuarios';
 import type { Usuario } from '../types';
+
+const INACTIVIDAD_MS = 5 * 60 * 1000; // 5 minutos
 
 interface AuthContextValue {
   usuario: Usuario | null;
@@ -15,6 +17,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [cargando, setCargando] = useState(true);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cerrarSesionFn = useCallback(async () => {
+    await authApi.cerrarSesion().catch(() => null);
+    localStorage.removeItem('access_token');
+    setUsuario(null);
+  }, []);
+
+  const resetTimer = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      cerrarSesionFn();
+    }, INACTIVIDAD_MS);
+  }, [cerrarSesionFn]);
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
@@ -25,6 +41,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => setCargando(false));
   }, []);
 
+  useEffect(() => {
+    if (!usuario) {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      return;
+    }
+    const eventos = ['mousemove', 'mousedown', 'keypress', 'scroll', 'touchstart', 'click'];
+    eventos.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    resetTimer();
+    return () => {
+      eventos.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [usuario, resetTimer]);
+
   const iniciarSesion = useCallback(async (correo: string, contrasena: string) => {
     const { accessToken } = await authApi.iniciarSesion(correo, contrasena);
     localStorage.setItem('access_token', accessToken);
@@ -32,14 +62,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUsuario(perfil);
   }, []);
 
-  const cerrarSesion = useCallback(async () => {
-    await authApi.cerrarSesion().catch(() => null);
-    localStorage.removeItem('access_token');
-    setUsuario(null);
-  }, []);
-
   return (
-    <AuthContext.Provider value={{ usuario, cargando, iniciarSesion, cerrarSesion }}>
+    <AuthContext.Provider value={{ usuario, cargando, iniciarSesion, cerrarSesion: cerrarSesionFn }}>
       {children}
     </AuthContext.Provider>
   );

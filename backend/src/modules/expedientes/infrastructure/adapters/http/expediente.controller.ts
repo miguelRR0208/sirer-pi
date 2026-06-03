@@ -40,6 +40,11 @@ class CambiarEstadoDto {
   estado: string;
 }
 
+class RevertirBorradorDto {
+  @IsIn(['Borrador'])
+  estado: string;
+}
+
 class AsignarAutoridadesDto {
   @IsArray() @IsString({ each: true })
   autoridadesIds: string[];
@@ -127,6 +132,15 @@ export class ExpedienteController {
     @Body() dto: CambiarEstadoDto,
   ) {
     return this.cambiarEstadoExpedienteUseCase.execute(id, dto.estado);
+  }
+
+  @Patch(':id/revertir-borrador')
+  @Roles('Investigador', 'AutoridadIndigena')
+  async revertirBorrador(
+    @Param('id') id: string,
+    @Request() req: any,
+  ) {
+    return this.cambiarEstadoExpedienteUseCase.executeRevertir(id, req.user.id, req.user.rol);
   }
 
   @Patch(':id/ubicacion')

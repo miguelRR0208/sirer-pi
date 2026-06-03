@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Query, Res, Inject, Param, NotFoundException, UseGuards, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Query, Res, Inject, Param, Body, NotFoundException, UseGuards, HttpCode } from '@nestjs/common';
 import { Response } from 'express';
 import * as ExcelJS from 'exceljs';
-import { IsOptional, IsString, IsNumber } from 'class-validator';
+import * as AdmZip from 'adm-zip';
+import { IsOptional, IsString, IsNumber, IsArray, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ExpedienteRepositoryPort } from '../../../../expedientes/domain/ports/expediente.repository-port';
 import { ObtenerSeccionesExpedienteUseCase } from '../../../../expedientes/application/use-cases/obtener-secciones-expediente.use-case';
@@ -9,6 +10,11 @@ import { MultimediaRepositoryPort } from '../../../../multimedia/domain/ports/mu
 import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
+
+class ExportarCatalogoDto {
+  @IsArray() @IsString({ each: true }) secciones: string[];
+  @IsBoolean() incluirArchivos: boolean;
+}
 
 class BusquedaPublicaDto {
   @IsOptional() @IsString() busqueda?: string;
@@ -125,6 +131,105 @@ export class CatalogoController {
     res.setHeader('Content-Disposition', `inline; filename="${archivo.nombre}"`);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.end(archivo.contenido);
+  }
+
+  @Post('exportar')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Investigador')
+  @HttpCode(200)
+  async exportarCatalogo(@Body() dto: ExportarCatalogoDto, @Res() res: Response) {
+    const { items } = await this.expedienteRepo.buscar({ estado: 'Completo', pagina: 1, limite: 5000 }, { rol: 'Administrador', usuarioId: '' });
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'SIRER-PI';
+    workbook.created = new Date();
+    const sheet = workbook.addWorksheet('Catálogo SIRER-PI');
+
+    const cols: ExcelJS.Column[] = [
+      { header: 'Folio', key: 'folio', width: 14 } as any,
+      { header: 'Nombre del Lugar', key: 'nombreLugar', width: 32 } as any,
+      { header: 'Pueblo Originario', key: 'puebloOriginario', width: 24 } as any,
+      { header: 'Comunidad', key: 'comunidad', width: 24 } as any,
+      { header: 'Tipo de Espacio', key: 'tipoEspacio', width: 22 } as any,
+      { header: 'Estado', key: 'estado', width: 14 } as any,
+    ];
+
+    if (dto.secciones.includes('datosGenerales')) {
+      cols.push({ header: 'Núcleo Agrario', key: 'nucleoAgrario', width: 20 } as any);
+      cols.push({ header: 'No. Levantamiento', key: 'numeroLevantamiento', width: 18 } as any);
+      cols.push({ header: 'Fecha Levantamiento', key: 'fechaLevantamiento', width: 18 } as any);
+      cols.push({ header: 'Alias', key: 'alias', width: 20 } as any);
+      cols.push({ header: 'Cómo se llega', key: 'comoSeLlega', width: 36 } as any);
+    }
+
+    sheet.columns = cols;
+
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8B1A1A' } };
+    headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+    headerRow.height = 22;
+
+    for (const exp of items) {
+      let seccData: any = {};
+      if (dto.secciones.some((s) => ['ubicacion', 'historiaOral', 'elementos', 'conservacion', 'datosTecnicos'].includes(s))) {
+        try { seccData = await this.obtenerSeccionesUseCase.execute(exp.id); } catch { seccData = {}; }
+      }
+      const row: Record<string, any> = {
+        folio: exp.folio,
+        nombreLugar: exp.nombreLugar,
+        puebloOriginario: exp.puebloOriginario,
+        comunidad: exp.comunidad,
+        tipoEspacio: exp.tipoEspacio ?? '',
+        estado: exp.estado,
+      };
+      if (dto.secciones.includes('datosGenerales')) {
+        row.nucleoAgrario = exp.nucleoAgrario ?? '';
+        row.numeroLevantamiento = exp.numeroLevantamiento ?? '';
+        row.fechaLevantamiento = exp.fechaLevantamiento ? new Date(exp.fechaLevantamiento).toLocaleDateString('es-MX') : '';
+        row.alias = exp.alias ?? '';
+        row.comoSeLlega = exp.comoSeLlega ?? '';
+      }
+      sheet.addRow(row);
+    }
+
+    sheet.eachRow((row, rowNum) => {
+      if (rowNum > 1) {
+        row.fill = rowNum % 2 === 0
+          ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FAFB' } }
+          : { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+      }
+    });
+
+    if (!dto.incluirArchivos) {
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="catalogo-sirer-pi.xlsx"`);
+      await workbook.xlsx.write(res);
+      res.end();
+      return;
+    }
+
+    const excelBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const zip = new AdmZip();
+    zip.addFile('catalogo-sirer-pi.xlsx', excelBuffer);
+
+    for (const exp of items) {
+      const archivos = await this.multimediaRepo.findByExpedienteId(exp.id);
+      for (const a of archivos) {
+        if (a.tipo === 'ficha_pdf') continue;
+        const archivoConContenido = await this.multimediaRepo.findOneWithContent(a.id);
+        if (archivoConContenido?.contenido) {
+          const nombreCarpeta = `${exp.folio}-${exp.nombreLugar.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 30)}`;
+          zip.addFile(`archivos/${nombreCarpeta}/${a.nombre}`, archivoConContenido.contenido as Buffer);
+        }
+      }
+    }
+
+    const zipBuffer = zip.toBuffer();
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="catalogo-sirer-pi.zip"`);
+    res.setHeader('Content-Length', zipBuffer.length);
+    res.end(zipBuffer);
   }
 
   @Post('generar')

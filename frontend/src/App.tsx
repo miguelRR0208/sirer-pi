@@ -13,6 +13,7 @@ import CatalogoPublico from './pages/portal/CatalogoPublico';
 import GestionUsuarios from './pages/admin/GestionUsuarios';
 import EditarUsuario from './pages/admin/EditarUsuario';
 import ClasificarVisibilidad from './pages/admin/ClasificarVisibilidad';
+import ExportarCatalogo from './pages/expedientes/ExportarCatalogo';
 
 function RutaProtegida({ children }: { children: React.ReactNode }) {
   const { usuario, cargando } = useAuth();
@@ -89,6 +90,7 @@ function AppRoutes() {
         <Route path="expedientes/:id" element={<SoloExpedientes><DetalleExpediente /></SoloExpedientes>} />
         <Route path="expedientes/:id/editar" element={<SoloExpedientes><EditarExpediente /></SoloExpedientes>} />
         <Route path="expedientes/:id/visibilidad" element={<SoloAdmin><ClasificarVisibilidad /></SoloAdmin>} />
+        <Route path="catalogo-excel" element={<SoloExpedientes><ExportarCatalogo /></SoloExpedientes>} />
 
         {/* Solo Administrador */}
         <Route path="usuarios" element={<SoloAdmin><GestionUsuarios /></SoloAdmin>} />
