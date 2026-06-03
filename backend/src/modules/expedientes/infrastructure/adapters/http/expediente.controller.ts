@@ -223,13 +223,13 @@ export class ExpedienteController {
   }
 
   @Post(':id/publicar')
-  @Roles('Investigador', 'AutoridadIndigena')
+  @Roles('Investigador')
   publicarExpediente(@Param('id') id: string) {
     return this.publicarExpedienteUseCase.execute(id);
   }
 
   @Post(':id/despublicar')
-  @Roles('Investigador', 'AutoridadIndigena')
+  @Roles('Investigador')
   despublicarExpediente(@Param('id') id: string) {
     return this.despublicarExpedienteUseCase.execute(id);
   }
