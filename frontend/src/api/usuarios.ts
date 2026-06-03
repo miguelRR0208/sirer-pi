@@ -35,8 +35,20 @@ export const usuariosApi = {
     ).then((r) => r.data),
 
   buscarInvestigadores: (q?: string) =>
-    client.get<{ resultados: Array<{ id: string; nombreCompleto: string; username: string; comunidad?: string }> }>(
+    client.get<{ resultados: Array<{ id: string; nombreCompleto: string; username: string; comunidad?: string; rol?: string }> }>(
       '/usuarios/buscar-investigadores',
       { params: q ? { q } : undefined },
+    ).then((r) => r.data),
+
+  buscarParticipantes: (q?: string) =>
+    client.get<{ resultados: Array<{ id: string; nombreCompleto: string; username: string; comunidad?: string; rol?: string }> }>(
+      '/usuarios/buscar-participantes',
+      { params: q ? { q } : undefined },
+    ).then((r) => r.data),
+
+  buscarPorIds: (ids: string[]) =>
+    client.get<{ resultados: Array<{ id: string; nombreCompleto: string; username: string; comunidad?: string; rol?: string }> }>(
+      '/usuarios/por-ids',
+      { params: { ids: ids.join(',') } },
     ).then((r) => r.data),
 };

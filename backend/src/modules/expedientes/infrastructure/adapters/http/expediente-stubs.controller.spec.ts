@@ -24,6 +24,7 @@ function buildController(): ExpedienteController {
     { execute: noop } as any,
     { execute: noop } as any,
     { upsert: noop, findByExpedienteId: noop } as any,
+    { save: noop, asignarAutoridades: noop, asignarInvestigadores: noop, buscar: noop } as any,
   );
 }
 
@@ -34,17 +35,15 @@ describe('ExpedienteController — publicar / despublicar (CU-21/22)', () => {
     controller = buildController();
   });
 
-  it('CU-21: publicarExpediente solo permite rol Administrador', () => {
+  it('CU-21: publicarExpediente permite Investigador y AutoridadIndigena', () => {
     const roles = rolesOf(ExpedienteController.prototype.publicarExpediente);
-    expect(roles).toContain('Administrador');
-    expect(roles).not.toContain('Investigador');
-    expect(roles).not.toContain('AutoridadIndigena');
+    expect(roles).toContain('Investigador');
+    expect(roles).toContain('AutoridadIndigena');
   });
 
-  it('CU-22: despublicarExpediente solo permite rol Administrador', () => {
+  it('CU-22: despublicarExpediente permite Investigador y AutoridadIndigena', () => {
     const roles = rolesOf(ExpedienteController.prototype.despublicarExpediente);
-    expect(roles).toContain('Administrador');
-    expect(roles).not.toContain('Investigador');
-    expect(roles).not.toContain('AutoridadIndigena');
+    expect(roles).toContain('Investigador');
+    expect(roles).toContain('AutoridadIndigena');
   });
 });

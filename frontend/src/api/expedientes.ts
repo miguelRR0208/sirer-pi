@@ -4,7 +4,7 @@ import type { Expediente, PaginatedResponse } from '../types';
 export const expedientesApi = {
   listar: (pagina = 1, limite = 20, busqueda?: string, estado?: string) =>
     client.get<PaginatedResponse<Expediente>>('/expedientes', {
-      params: { pagina, limite, nombreLugar: busqueda || undefined, estado: estado || undefined },
+      params: { pagina, limite, busquedaGeneral: busqueda || undefined, estado: estado || undefined },
     }).then((r) => r.data),
 
   obtener: (id: string) =>
@@ -52,6 +52,15 @@ export const expedientesApi = {
 
   cambiarEstado: (id: string, estado: 'Borrador') =>
     client.patch(`/expedientes/${id}/estado`, { estado }).then((r) => r.data),
+
+  revertirBorrador: (id: string) =>
+    client.patch(`/expedientes/${id}/revertir-borrador`, {}).then((r) => r.data),
+
+  eliminarFichaPDF: (id: string) =>
+    client.delete(`/expedientes/${id}/ficha-pdf`).then((r) => r.data),
+
+  exportarCatalogo: (secciones: string[], incluirArchivos: boolean) =>
+    client.post('/catalogo/exportar', { secciones, incluirArchivos }, { responseType: 'blob' }).then((r) => r.data as Blob),
 
   obtenerSecciones: (id: string) =>
     client.get(`/expedientes/${id}/secciones`).then((r) => r.data),

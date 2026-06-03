@@ -23,7 +23,13 @@ export class UsuarioInactivoException extends HttpException {
 
 export class UsuarioDuplicadoException extends HttpException {
   constructor() {
-    super({ mensaje: 'El usuario ya existe' }, HttpStatus.CONFLICT);
+    super({ message: 'El nombre de usuario ya existe. Elige un nombre diferente.', code: 'USERNAME_DUPLICADO', mensaje: 'El usuario ya existe' }, HttpStatus.CONFLICT);
+  }
+}
+
+export class EmailDuplicadoException extends HttpException {
+  constructor() {
+    super({ message: 'El correo electrónico ya está en uso. Usa uno diferente.', code: 'EMAIL_DUPLICADO', mensaje: 'El correo ya está en uso' }, HttpStatus.CONFLICT);
   }
 }
 

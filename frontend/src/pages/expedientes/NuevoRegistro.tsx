@@ -21,7 +21,7 @@ const PASOS = [
   { label: '6. Conservación' },
   { label: '7. Info. Técnica' },
   { label: '8. Aval' },
-  { label: 'Ficha PDF' },
+  { label: '9. Ficha PDF' },
 ];
 
 export default function NuevoRegistro() {
@@ -33,6 +33,7 @@ export default function NuevoRegistro() {
   const [secciones, setSecciones] = useState<any>(null);
   const [datosGeneralesBase, setDatosGeneralesBase] = useState<object | null>(null);
   const [error, setError] = useState('');
+  const [creando, setCreando] = useState(false);
 
   const refrescarSecciones = async (id: string) => {
     const sec = await expedientesApi.obtenerSecciones(id).catch(() => null);
@@ -40,6 +41,8 @@ export default function NuevoRegistro() {
   };
 
   const handleCrear = async (datos: object) => {
+    if (creando) return;
+    setCreando(true);
     setError('');
     setDatosGeneralesBase(datos);
     try {
@@ -65,6 +68,8 @@ export default function NuevoRegistro() {
       setPaso(1);
     } catch {
       setError('Error al guardar el registro. Intenta de nuevo.');
+    } finally {
+      setCreando(false);
     }
   };
 
@@ -185,7 +190,11 @@ export default function NuevoRegistro() {
             expedienteId={expedienteId}
             onSiguiente={handleSiguiente}
             onAnterior={handleAnterior}
-            initialData={secciones?.aval}
+            initialData={{
+              autoridad: secciones?.aval?.autoridad,
+              participantes: secciones?.aval?.participantes,
+              usuariosConAcceso: [],
+            }}
           />
         )}
         {paso === 8 && expedienteId && (

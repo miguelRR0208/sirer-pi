@@ -19,6 +19,8 @@ export class MultimediaController {
     private readonly cargarFichaPDFUseCase: CargarFichaPDFUseCase,
     @Inject('MultimediaRepositoryPort')
     private readonly multimediaRepo: MultimediaRepositoryPort,
+    @Inject('ExpedienteRepositoryPort')
+    private readonly expedienteRepo: any,
   ) {}
 
   @Get(':id/multimedia')
@@ -84,6 +86,20 @@ export class MultimediaController {
       throw new NotFoundException('Archivo no encontrado');
     }
     await this.multimediaRepo.delete(archivoId);
+  }
+
+  @Delete(':id/ficha-pdf')
+  @HttpCode(204)
+  @Roles('Investigador', 'AutoridadIndigena')
+  async eliminarFichaPDF(@Param('id') expedienteId: string) {
+    const ficha = await this.multimediaRepo.findFichaByExpedienteId(expedienteId);
+    if (!ficha) throw new NotFoundException('Ficha PDF no encontrada');
+    await this.multimediaRepo.delete(ficha.id);
+    await this.expedienteRepo.actualizarIndicadorFicha(expedienteId, false);
+    const exp = await this.expedienteRepo.findById(expedienteId);
+    if (exp && exp.estado === 'Completo') {
+      await this.expedienteRepo.cambiarEstado(expedienteId, 'Borrador');
+    }
   }
 
   @Post(':id/ficha-pdf')

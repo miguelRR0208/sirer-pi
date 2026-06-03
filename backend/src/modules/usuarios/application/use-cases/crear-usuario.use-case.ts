@@ -2,7 +2,7 @@ import { Injectable, Inject } from '@nestjs/common';
 import { UsuarioRepositoryPort } from '../../domain/ports/usuario.repository-port';
 import { UsuarioDomainService } from '../../domain/usuario.domain-service';
 import { CrearUsuarioInput, CrearUsuarioOutput } from '../dto/crear-usuario.dto';
-import { UsuarioDuplicadoException } from '../../../../shared/exceptions/domain.exceptions';
+import { UsuarioDuplicadoException, EmailDuplicadoException } from '../../../../shared/exceptions/domain.exceptions';
 
 @Injectable()
 export class CrearUsuarioUseCase {
@@ -13,9 +13,13 @@ export class CrearUsuarioUseCase {
   ) {}
 
   async execute(input: CrearUsuarioInput): Promise<CrearUsuarioOutput> {
-    const existente = await this.usuarioRepo.findByUsername(input.username);
-    if (existente) {
+    const existenteUsername = await this.usuarioRepo.findByUsername(input.username);
+    if (existenteUsername) {
       throw new UsuarioDuplicadoException();
+    }
+    const existenteEmail = await this.usuarioRepo.findByEmail(input.email);
+    if (existenteEmail) {
+      throw new EmailDuplicadoException();
     }
     const passwordHash = await this.domainService.hashPassword(input.password);
     const usuario = this.domainService.crearEntidad(input, passwordHash);

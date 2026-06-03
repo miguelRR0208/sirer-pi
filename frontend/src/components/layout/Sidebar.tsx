@@ -37,6 +37,12 @@ export default function Sidebar() {
               <span className="material-icons">folder_open</span>
               Expedientes
             </NavLink>
+            {rol === 'Investigador' && (
+              <NavLink to="/catalogo-excel" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+                <span className="material-icons">table_view</span>
+                Catálogo Excel
+              </NavLink>
+            )}
           </>
         )}
 

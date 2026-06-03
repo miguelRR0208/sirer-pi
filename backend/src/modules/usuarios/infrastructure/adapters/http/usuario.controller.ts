@@ -34,14 +34,33 @@ export class UsuarioController {
   @Roles('Investigador', 'AutoridadIndigena')
   async buscarAutoridadesIndigenas(@Query('q') q?: string) {
     const usuarios = await this.usuarioRepo.findByRol('AutoridadIndigena', q);
-    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad })) };
+    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad, rol: u.rol })) };
   }
 
   @Get('buscar-investigadores')
   @Roles('Investigador', 'AutoridadIndigena')
   async buscarInvestigadores(@Query('q') q?: string) {
     const usuarios = await this.usuarioRepo.findByRol('Investigador', q);
-    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad })) };
+    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad, rol: u.rol })) };
+  }
+
+  @Get('buscar-participantes')
+  @Roles('Investigador', 'AutoridadIndigena')
+  async buscarParticipantes(@Query('q') q?: string) {
+    const usuarios = await this.usuarioRepo.findByRoles(['Investigador', 'AutoridadIndigena'], q);
+    return { resultados: usuarios.map((u) => ({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad, rol: u.rol })) };
+  }
+
+  @Get('por-ids')
+  @Roles('Investigador', 'AutoridadIndigena', 'Administrador')
+  async obtenerPorIds(@Query('ids') ids: string) {
+    const idList = (ids ?? '').split(',').filter(Boolean);
+    const resultados: any[] = [];
+    for (const id of idList) {
+      const u = await this.usuarioRepo.findById(id);
+      if (u) resultados.push({ id: u.id, nombreCompleto: u.nombreCompleto, username: u.username, comunidad: u.comunidad, rol: u.rol });
+    }
+    return { resultados };
   }
 
   @Get('perfil')

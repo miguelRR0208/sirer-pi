@@ -13,7 +13,6 @@ export default function EditarUsuario() {
     nombreCompleto: '',
     email: '',
     rol: 'Investigador' as Rol,
-    comunidad: '',
     password: '',
   });
   const [guardando, setGuardando] = useState(false);
@@ -27,7 +26,6 @@ export default function EditarUsuario() {
           nombreCompleto: u.nombreCompleto,
           email: u.email,
           rol: u.rol,
-          comunidad: (u as any).comunidad ?? '',
           password: '',
         });
       }).catch(() => navigate('/usuarios'));
@@ -48,24 +46,28 @@ export default function EditarUsuario() {
           password: form.password,
           nombreCompleto: form.nombreCompleto,
           rol: form.rol,
-          comunidad: form.comunidad || undefined,
         });
       } else {
         const datos: Record<string, string> = {
           nombreCompleto: form.nombreCompleto,
           rol: form.rol,
         };
-        if (form.comunidad) datos.comunidad = form.comunidad;
         if (form.password) datos.password = form.password;
         await usuariosApi.editar(id!, datos as any);
       }
       navigate('/usuarios');
     } catch (err: any) {
+      const status = err?.response?.status;
+      const code: string = err?.response?.data?.code ?? '';
       const msg: string = err?.response?.data?.message ?? '';
-      if (msg.toLowerCase().includes('ya existe') || err?.response?.status === 409) {
-        setError('El nombre de usuario ya está en uso. Elige un nombre de usuario diferente.');
+      if (code === 'USERNAME_DUPLICADO' || msg.toLowerCase().includes('usuario ya existe')) {
+        setError('Ese nombre de usuario ya existe. Elige uno diferente.');
+      } else if (code === 'EMAIL_DUPLICADO' || msg.toLowerCase().includes('correo') || msg.toLowerCase().includes('email')) {
+        setError('Ese correo electrónico ya está en uso. Usa uno diferente.');
+      } else if (status === 409) {
+        setError('El nombre de usuario o correo ya está en uso.');
       } else {
-        setError('Error al guardar. Verifica los datos e intenta de nuevo.');
+        setError('Hubo un error interno. Inténtalo más tarde.');
       }
     } finally {
       setGuardando(false);
@@ -111,10 +113,6 @@ export default function EditarUsuario() {
               <option value="Administrador">Administrador</option>
               <option value="AutoridadIndigena">Autoridad Indígena</option>
             </select>
-          </div>
-          <div className="field">
-            <label>Comunidad</label>
-            <input className="input" placeholder="Comunidad (opcional)" value={form.comunidad} onChange={(e) => set('comunidad', e.target.value)} />
           </div>
           <div className="field">
             <label>{esNuevo ? 'Contraseña' : 'Nueva contraseña'}<span className="required">{esNuevo ? '*' : ''}</span></label>

@@ -7,6 +7,9 @@ export class BusquedaExpedienteQueryDto {
   @IsOptional() @IsString() nombreLugar?: string;
   @IsOptional() @IsString() tipoEspacio?: string;
   @IsOptional() @IsString() estado?: string;
+  @IsOptional() @IsString() folio?: string;
+  @IsOptional() @IsString() numeroLevantamiento?: string;
+  @IsOptional() @IsString() busquedaGeneral?: string;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(1) pagina?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(1) limite?: number;
 }

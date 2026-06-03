@@ -30,7 +30,7 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
   const handleEliminarFicha = async () => {
     if (!fichaExistente) return;
     setEliminandoFicha(true);
-    await expedientesApi.eliminarMultimedia(expedienteId, fichaExistente.id).catch(() => null);
+    await expedientesApi.eliminarFichaPDF(expedienteId).catch(() => null);
     setFichaExistente(null);
     setEliminandoFicha(false);
   };
@@ -46,14 +46,14 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 8 — Ficha Técnica</h2>
+      <h2 style={{ fontSize: 16, fontWeight: 600 }}>Sección 9 — Ficha Técnica Física</h2>
 
       <div className="alert alert-error" style={{ background: '#FEF2F2', color: '#7F1D1D', border: '1px solid #FCA5A5' }}>
         <span className="material-icons" style={{ fontSize: 16, color: '#DC2626' }}>lock</span>
         <div>
           <strong style={{ display: 'block', marginBottom: 4 }}>Condición bloqueante</strong>
           El expediente no puede alcanzar el estado Completo hasta adjuntar la ficha técnica firmada.
-          El estado permanecerá en <em>En proceso</em> mientras este archivo esté ausente.
+          El estado permanecerá en <em>Borrador</em> mientras este archivo esté ausente. Si se elimina la ficha, el expediente regresará automáticamente a estado Borrador.
         </div>
       </div>
 
@@ -61,7 +61,7 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
         <span className="material-icons" style={{ fontSize: 15 }}>info</span>
         <span>
           <strong>Nota:</strong> El sistema únicamente verifica que se haya subido un archivo en esta sección.
-          No valida automáticamente que las firmas o sellos estén presentes — esa verificación la realiza el administrador INAH al revisar el expediente.
+          No valida automáticamente que las firmas o sellos estén presentes — esa verificación la realiza el investigador o autoridad que sube la ficha al revisar el expediente.
         </span>
       </div>
 
@@ -116,7 +116,7 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-          Paso final: al guardar, el expediente quedará en revisión del administrador INAH
+          Paso final: al subir la ficha y tener todos los datos, el expediente cambiará a estado Completo.
         </span>
         <div style={{ display: 'flex', gap: 12 }}>
           <button type="button" className="btn btn-secondary" onClick={onAnterior}>Anterior</button>

@@ -15,6 +15,7 @@ describe('MultimediaController — CU-18/CU-19', () => {
       { execute: mockCargarMultimedia } as any,
       { execute: mockCargarFichaPDF } as any,
       { findByExpedienteId: jest.fn().mockResolvedValue([]) } as any,
+      { findById: jest.fn(), actualizarIndicadorFicha: jest.fn(), cambiarEstado: jest.fn() } as any,
     );
     jest.clearAllMocks();
   });
@@ -29,8 +30,8 @@ describe('MultimediaController — CU-18/CU-19', () => {
   it('CU-18: cargarArchivos delega al use case', () => {
     mockCargarMultimedia.mockResolvedValue([]);
     const req = { user: { id: 'usr-1' } };
-    controller.cargarArchivos('exp-1', [], req);
-    expect(mockCargarMultimedia).toHaveBeenCalledWith('exp-1', [], 'usr-1');
+    controller.cargarArchivos('exp-1', [], req, undefined);
+    expect(mockCargarMultimedia).toHaveBeenCalledWith('exp-1', [], 'usr-1', undefined);
   });
 
   it('CU-19: cargarFichaPDF permite Investigador y AutoridadIndigena', () => {
