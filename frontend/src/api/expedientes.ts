@@ -2,9 +2,9 @@ import client, { API_BASE } from './client';
 import type { Expediente, PaginatedResponse } from '../types';
 
 export const expedientesApi = {
-  listar: (pagina = 1, limite = 20, busqueda?: string) =>
+  listar: (pagina = 1, limite = 20, busqueda?: string, estado?: string) =>
     client.get<PaginatedResponse<Expediente>>('/expedientes', {
-      params: { pagina, limite, nombreLugar: busqueda || undefined },
+      params: { pagina, limite, nombreLugar: busqueda || undefined, estado: estado || undefined },
     }).then((r) => r.data),
 
   obtener: (id: string) =>

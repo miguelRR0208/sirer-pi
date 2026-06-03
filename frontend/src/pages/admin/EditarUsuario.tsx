@@ -60,8 +60,13 @@ export default function EditarUsuario() {
         await usuariosApi.editar(id!, datos as any);
       }
       navigate('/usuarios');
-    } catch {
-      setError('Error al guardar. Verifica los datos e intenta de nuevo.');
+    } catch (err: any) {
+      const msg: string = err?.response?.data?.message ?? '';
+      if (msg.toLowerCase().includes('ya existe') || err?.response?.status === 409) {
+        setError('El nombre de usuario ya está en uso. Elige un nombre de usuario diferente.');
+      } else {
+        setError('Error al guardar. Verifica los datos e intenta de nuevo.');
+      }
     } finally {
       setGuardando(false);
     }

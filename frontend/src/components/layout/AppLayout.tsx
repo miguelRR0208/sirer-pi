@@ -10,7 +10,6 @@ export default function AppLayout() {
       <Sidebar />
       <div className="main-area">
         <header className="topbar">
-          <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>menu</span>
           <span className="topbar-brand">SIRER-PI</span>
           <div className="topbar-spacer" />
           <div className="topbar-user">

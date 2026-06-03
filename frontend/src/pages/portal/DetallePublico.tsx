@@ -95,7 +95,6 @@ export default function DetallePublico() {
           <nav className="portal-nav">
             <a onClick={() => navigate('/portal')}>Inicio</a>
             <a onClick={() => navigate('/portal/catalogo')}>Catálogo</a>
-            <a onClick={() => navigate('/dashboard')} style={{ fontSize: 12, opacity: 0.8 }}>Panel Administrativo</a>
           </nav>
         </header>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
@@ -136,7 +135,6 @@ export default function DetallePublico() {
         <nav className="portal-nav">
           <a onClick={() => navigate('/portal')}>Inicio</a>
           <a onClick={() => navigate('/portal/catalogo')}>Catálogo</a>
-          <a onClick={() => navigate('/dashboard')} style={{ fontSize: 12, opacity: 0.8 }}>Panel Administrativo</a>
         </nav>
       </header>
 

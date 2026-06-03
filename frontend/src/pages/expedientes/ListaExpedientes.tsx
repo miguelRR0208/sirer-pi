@@ -14,28 +14,29 @@ export default function ListaExpedientes() {
   const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
   const [busqueda, setBusqueda] = useState('');
+  const [estado, setEstado] = useState('');
   const [cargando, setCargando] = useState(false);
   const POR_PAGINA = 20;
 
-  const cargar = (pag: number, q: string) => {
+  const cargar = (pag: number, q: string, est: string) => {
     setCargando(true);
-    expedientesApi.listar(pag, POR_PAGINA, q || undefined)
+    expedientesApi.listar(pag, POR_PAGINA, q || undefined, est || undefined)
       .then((res) => { setExpedientes(res.resultados); setTotal(res.total); })
       .catch(() => null)
       .finally(() => setCargando(false));
   };
 
-  useEffect(() => { cargar(1, busqueda); }, []);
+  useEffect(() => { cargar(1, busqueda, estado); }, []);
 
   const handleBuscar = (e: React.FormEvent) => {
     e.preventDefault();
     setPagina(1);
-    cargar(1, busqueda);
+    cargar(1, busqueda, estado);
   };
 
   const handlePagina = (p: number) => {
     setPagina(p);
-    cargar(p, busqueda);
+    cargar(p, busqueda, estado);
   };
 
   return (
@@ -51,8 +52,8 @@ export default function ListaExpedientes() {
       </div>
 
       <div style={{ display: 'flex', gap: 12 }}>
-        <form onSubmit={handleBuscar} style={{ display: 'flex', gap: 8, flex: 1 }}>
-          <div style={{ position: 'relative', flex: 1 }}>
+        <form onSubmit={handleBuscar} style={{ display: 'flex', gap: 8, flex: 1, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative', flex: 2, minWidth: 200 }}>
             <span className="material-icons" style={{
               position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
               fontSize: 16, color: 'var(--color-text-muted)',
@@ -65,9 +66,22 @@ export default function ListaExpedientes() {
               onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
+          <select
+            className="select"
+            style={{ flex: 1, minWidth: 160 }}
+            value={estado}
+            onChange={(e) => setEstado(e.target.value)}
+          >
+            <option value="">Todos los estados</option>
+            <option value="Borrador">Borrador</option>
+            <option value="En proceso">En proceso</option>
+            <option value="Completo">Completo</option>
+            <option value="Publicado">Publicado</option>
+            <option value="Eliminado">Eliminado</option>
+          </select>
           <button type="submit" className="btn btn-secondary">
-            <span className="material-icons" style={{ fontSize: 16 }}>filter_list</span>
-            Filtros
+            <span className="material-icons" style={{ fontSize: 16 }}>search</span>
+            Buscar
           </button>
         </form>
       </div>

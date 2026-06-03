@@ -31,6 +31,7 @@ export default function NuevoRegistro() {
   const [paso, setPaso] = useState(0);
   const [expedienteId, setExpedienteId] = useState<string | null>(idEdicion ?? null);
   const [secciones, setSecciones] = useState<any>(null);
+  const [datosGeneralesBase, setDatosGeneralesBase] = useState<object | null>(null);
   const [error, setError] = useState('');
 
   const refrescarSecciones = async (id: string) => {
@@ -40,6 +41,7 @@ export default function NuevoRegistro() {
 
   const handleCrear = async (datos: object) => {
     setError('');
+    setDatosGeneralesBase(datos);
     try {
       const d = datos as Record<string, any>;
       const exp = await expedientesApi.crear({
@@ -124,6 +126,7 @@ export default function NuevoRegistro() {
           <SeccionDatosGenerales
             onGuardar={modoEdicion ? async (d) => { await handleGuardarBorrador(d); } : handleCrear}
             onGuardarBorrador={modoEdicion ? handleGuardarBorrador : undefined}
+            initialData={datosGeneralesBase as any ?? undefined}
           />
         )}
         {paso === 1 && expedienteId && (
