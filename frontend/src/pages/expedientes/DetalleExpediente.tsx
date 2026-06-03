@@ -283,7 +283,7 @@ export default function DetalleExpediente() {
     if (!id) return;
     setEliminando(true);
     try {
-      const blob = await expedientesApi.exportarCatalogo(['datosGenerales', 'ubicacion', 'historiaOral', 'elementos', 'conservacion', 'datosTecnicos'], true);
+      const blob = await expedientesApi.exportarCatalogo(id, ['datosGenerales', 'ubicacion', 'historiaOral', 'elementos', 'conservacion', 'datosTecnicos'], true);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

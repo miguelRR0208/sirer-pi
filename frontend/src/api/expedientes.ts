@@ -59,8 +59,11 @@ export const expedientesApi = {
   eliminarFichaPDF: (id: string) =>
     client.delete(`/expedientes/${id}/ficha-pdf`).then((r) => r.data),
 
-  exportarCatalogo: (secciones: string[], incluirArchivos: boolean) =>
-    client.post('/catalogo/exportar', { secciones, incluirArchivos }, { responseType: 'blob' }).then((r) => r.data as Blob),
+  misExpedientes: () =>
+    client.get<Array<{ id: string; folio: string; nombreLugar: string; comunidad: string; puebloOriginario: string; estado: string; fechaCreacion: string }>>('/catalogo/mis-expedientes').then((r) => r.data),
+
+  exportarCatalogo: (expedienteId: string, secciones: string[], incluirArchivos: boolean) =>
+    client.post('/catalogo/exportar', { expedienteId, secciones, incluirArchivos }, { responseType: 'blob' }).then((r) => r.data as Blob),
 
   obtenerSecciones: (id: string) =>
     client.get(`/expedientes/${id}/secciones`).then((r) => r.data),
