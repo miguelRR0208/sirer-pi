@@ -27,49 +27,116 @@ function SeccionCard({ titulo, icono, children }: { titulo: string; icono: strin
 
 function GaleriaPublica({ archivos, registroId, titulo }: { archivos: MultimediaPublico[]; registroId: string; titulo?: string }) {
   const [idx, setIdx] = useState(0);
+  const [modalIdx, setModalIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (modalIdx === null) return;
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setModalIdx(null); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [modalIdx]);
+
   if (!archivos.length) return null;
   const actual = archivos[idx];
   const esVideo = actual.mimeType.startsWith('video/');
   const esAudio = actual.mimeType.startsWith('audio/');
   const url = `${API_BASE}/catalogo/${registroId}/multimedia/${actual.id}`;
+
+  const soloFotos = archivos.filter((a) => !a.mimeType.startsWith('video/') && !a.mimeType.startsWith('audio/'));
+
+  const abrirModal = () => {
+    if (esVideo || esAudio) return;
+    const fi = soloFotos.findIndex((f) => f.id === actual.id);
+    if (fi !== -1) setModalIdx(fi);
+  };
+
   return (
-    <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
-      {titulo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', marginBottom: 10 }}>{titulo} ({archivos.length})</span>}
-      <div style={{ background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: esAudio ? 80 : 260, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        {esVideo && <video key={actual.id} controls style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} src={url} />}
-        {esAudio && <audio key={actual.id} controls style={{ width: '90%' }} src={url} />}
-        {!esVideo && !esAudio && <img key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} />}
-        {archivos.length > 1 && !esAudio && (
-          <>
-            <button onClick={() => setIdx((idx - 1 + archivos.length) % archivos.length)}
-              style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 32, height: 32, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span className="material-icons">chevron_left</span>
-            </button>
-            <button onClick={() => setIdx((idx + 1) % archivos.length)}
-              style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 32, height: 32, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span className="material-icons">chevron_right</span>
-            </button>
-          </>
-        )}
-      </div>
-      <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 4 }}>{actual.nombre}{archivos.length > 1 ? ` — ${idx + 1}/${archivos.length}` : ''}</div>
-      {archivos.length > 1 && (
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 8 }}>
-          {archivos.map((a, i) => {
-            const esVid = a.mimeType.startsWith('video/');
-            const esAud = a.mimeType.startsWith('audio/');
-            return (
-              <div key={a.id} onClick={() => setIdx(i)}
-                style={{ flexShrink: 0, width: 60, height: 44, borderRadius: 4, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {esVid && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>videocam</span>}
-                {esAud && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>music_note</span>}
-                {!esVid && !esAud && <img src={`${API_BASE}/catalogo/${registroId}/multimedia/${a.id}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-              </div>
-            );
-          })}
+    <>
+      {modalIdx !== null && (
+        <div
+          onClick={() => setModalIdx(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.92)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <button
+            onClick={() => setModalIdx(null)}
+            style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 40, height: 40, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}
+          >
+            <span className="material-icons">close</span>
+          </button>
+          <img
+            src={`${API_BASE}/catalogo/${registroId}/multimedia/${soloFotos[modalIdx].id}`}
+            alt={soloFotos[modalIdx].nombre}
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '90vw', maxHeight: '90vh', objectFit: 'contain', borderRadius: 4, boxShadow: '0 8px 32px rgba(0,0,0,0.6)' }}
+          />
+          {soloFotos.length > 1 && (
+            <>
+              <button
+                onClick={(e) => { e.stopPropagation(); setModalIdx((modalIdx - 1 + soloFotos.length) % soloFotos.length); }}
+                style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 44, height: 44, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <span className="material-icons">chevron_left</span>
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); setModalIdx((modalIdx + 1) % soloFotos.length); }}
+                style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: '50%', width: 44, height: 44, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <span className="material-icons">chevron_right</span>
+              </button>
+            </>
+          )}
+          <div style={{ position: 'absolute', bottom: 16, left: 0, right: 0, textAlign: 'center', color: '#ccc', fontSize: 12, pointerEvents: 'none' }}>
+            {soloFotos[modalIdx].nombre}{soloFotos.length > 1 ? ` — ${modalIdx + 1} / ${soloFotos.length}` : ''}
+          </div>
         </div>
       )}
-    </div>
+
+      <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
+        {titulo && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', marginBottom: 10 }}>{titulo} ({archivos.length})</span>}
+        <div style={{ background: '#111', borderRadius: 8, overflow: 'hidden', minHeight: esAudio ? 80 : 260, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+          {esVideo && <video key={actual.id} controls style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain' }} src={url} />}
+          {esAudio && <audio key={actual.id} controls style={{ width: '90%' }} src={url} />}
+          {!esVideo && !esAudio && (
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-in', width: '100%', height: '100%' }} onClick={abrirModal}>
+              <img key={actual.id} src={url} alt={actual.nombre} style={{ maxWidth: '100%', maxHeight: 360, objectFit: 'contain', display: 'block' }} />
+              <div style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,0.5)', borderRadius: 4, padding: '3px 7px', display: 'flex', alignItems: 'center', gap: 4, color: '#fff', fontSize: 11, pointerEvents: 'none' }}>
+                <span className="material-icons" style={{ fontSize: 14 }}>zoom_in</span>
+                Ampliar
+              </div>
+            </div>
+          )}
+          {archivos.length > 1 && !esAudio && (
+            <>
+              <button onClick={(e) => { e.stopPropagation(); setIdx((idx - 1 + archivos.length) % archivos.length); }}
+                style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 32, height: 32, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span className="material-icons">chevron_left</span>
+              </button>
+              <button onClick={(e) => { e.stopPropagation(); setIdx((idx + 1) % archivos.length); }}
+                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.5)', border: 'none', borderRadius: '50%', width: 32, height: 32, color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span className="material-icons">chevron_right</span>
+              </button>
+            </>
+          )}
+        </div>
+        <div style={{ fontSize: 11, color: 'var(--color-text-muted)', textAlign: 'center', marginTop: 4 }}>{actual.nombre}{archivos.length > 1 ? ` — ${idx + 1}/${archivos.length}` : ''}</div>
+        {archivos.length > 1 && (
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 8 }}>
+            {archivos.map((a, i) => {
+              const esVid = a.mimeType.startsWith('video/');
+              const esAud = a.mimeType.startsWith('audio/');
+              return (
+                <div key={a.id} onClick={() => setIdx(i)}
+                  style={{ flexShrink: 0, width: 60, height: 44, borderRadius: 4, overflow: 'hidden', cursor: 'pointer', border: i === idx ? '2px solid var(--color-primary)' : '2px solid transparent', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {esVid && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>videocam</span>}
+                  {esAud && <span className="material-icons" style={{ color: '#fff', fontSize: 20 }}>music_note</span>}
+                  {!esVid && !esAud && <img src={`${API_BASE}/catalogo/${registroId}/multimedia/${a.id}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
