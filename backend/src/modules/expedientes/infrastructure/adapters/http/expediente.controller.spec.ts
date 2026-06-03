@@ -259,19 +259,15 @@ describe('ExpedienteController', () => {
 
   // ─── CU-12: Eliminar expediente (baja lógica) ─────────────────────────────
   describe('CU-12 — Eliminar expediente (baja lógica)', () => {
-    it('actor autorizado: solo Investigador', () => {
+    it('actores autorizados: Investigador y AutoridadIndigena (CU-12 FA-01)', () => {
       const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
-      expect(roles).toEqual(['Investigador']);
+      expect(roles).toContain('Investigador');
+      expect(roles).toContain('AutoridadIndigena');
     });
 
     it('Administrador no puede eliminar expedientes', () => {
       const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
       expect(roles).not.toContain('Administrador');
-    });
-
-    it('AutoridadIndigena no puede eliminar expedientes', () => {
-      const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
-      expect(roles).not.toContain('AutoridadIndigena');
     });
 
     it('Investigador puede dar de baja sus propios borradores', async () => {
@@ -281,14 +277,26 @@ describe('ExpedienteController', () => {
 
       expect(mockEliminar).toHaveBeenCalledWith('exp-2', 'inv-1', 'Investigador');
     });
+
+    it('AutoridadIndigena puede dar de baja expedientes donde participó', async () => {
+      mockEliminar.mockResolvedValue(undefined);
+
+      await ctrl.eliminarExpediente('exp-3', reqAutoridad);
+
+      expect(mockEliminar).toHaveBeenCalledWith('exp-3', 'aut-1', 'AutoridadIndigena');
+    });
   });
 
   // ─── CU-21: Publicar expediente en portal ────────────────────────────────
   describe('CU-21 — Publicar expediente en portal', () => {
-    it('actor autorizado: Investigador y AutoridadIndigena (CU-21/RN-PUB-03)', () => {
+    it('actor autorizado: solo Investigador (CU-21 R-01)', () => {
       const roles = rolesOf(ExpedienteController.prototype.publicarExpediente);
-      expect(roles).toContain('Investigador');
-      expect(roles).toContain('AutoridadIndigena');
+      expect(roles).toEqual(['Investigador']);
+    });
+
+    it('AutoridadIndigena NO puede publicar expedientes', () => {
+      const roles = rolesOf(ExpedienteController.prototype.publicarExpediente);
+      expect(roles).not.toContain('AutoridadIndigena');
     });
 
     it('llama al use case con el expedienteId correcto', async () => {
@@ -303,10 +311,14 @@ describe('ExpedienteController', () => {
 
   // ─── CU-22: Despublicar expediente ────────────────────────────────────────
   describe('CU-22 — Despublicar expediente', () => {
-    it('actor autorizado: Investigador y AutoridadIndigena (CU-22/RN-PUB-03)', () => {
+    it('actor autorizado: solo Investigador (CU-22 R-01)', () => {
       const roles = rolesOf(ExpedienteController.prototype.despublicarExpediente);
-      expect(roles).toContain('Investigador');
-      expect(roles).toContain('AutoridadIndigena');
+      expect(roles).toEqual(['Investigador']);
+    });
+
+    it('AutoridadIndigena NO puede despublicar expedientes', () => {
+      const roles = rolesOf(ExpedienteController.prototype.despublicarExpediente);
+      expect(roles).not.toContain('AutoridadIndigena');
     });
 
     it('llama al use case con el expedienteId correcto', async () => {

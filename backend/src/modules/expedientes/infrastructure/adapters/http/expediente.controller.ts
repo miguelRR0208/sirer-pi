@@ -120,7 +120,7 @@ export class ExpedienteController {
   }
 
   @Delete(':id')
-  @Roles('Investigador')
+  @Roles('Investigador', 'AutoridadIndigena')
   eliminarExpediente(@Param('id') id: string, @Request() req: any) {
     return this.eliminarExpedienteUseCase.execute(id, req.user.id, req.user.rol);
   }
@@ -223,13 +223,13 @@ export class ExpedienteController {
   }
 
   @Post(':id/publicar')
-  @Roles('Investigador', 'AutoridadIndigena')
+  @Roles('Investigador')
   publicarExpediente(@Param('id') id: string) {
     return this.publicarExpedienteUseCase.execute(id);
   }
 
   @Post(':id/despublicar')
-  @Roles('Investigador', 'AutoridadIndigena')
+  @Roles('Investigador')
   despublicarExpediente(@Param('id') id: string) {
     return this.despublicarExpedienteUseCase.execute(id);
   }

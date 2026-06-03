@@ -35,15 +35,15 @@ describe('ExpedienteController — publicar / despublicar (CU-21/22)', () => {
     controller = buildController();
   });
 
-  it('CU-21: publicarExpediente permite Investigador y AutoridadIndigena', () => {
+  it('CU-21: publicarExpediente solo permite Investigador (CU-21 R-01)', () => {
     const roles = rolesOf(ExpedienteController.prototype.publicarExpediente);
-    expect(roles).toContain('Investigador');
-    expect(roles).toContain('AutoridadIndigena');
+    expect(roles).toEqual(['Investigador']);
+    expect(roles).not.toContain('AutoridadIndigena');
   });
 
-  it('CU-22: despublicarExpediente permite Investigador y AutoridadIndigena', () => {
+  it('CU-22: despublicarExpediente solo permite Investigador (CU-22 R-01)', () => {
     const roles = rolesOf(ExpedienteController.prototype.despublicarExpediente);
-    expect(roles).toContain('Investigador');
-    expect(roles).toContain('AutoridadIndigena');
+    expect(roles).toEqual(['Investigador']);
+    expect(roles).not.toContain('AutoridadIndigena');
   });
 });
