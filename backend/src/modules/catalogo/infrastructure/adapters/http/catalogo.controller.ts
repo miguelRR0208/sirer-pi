@@ -1,4 +1,7 @@
-import { Controller, Get, Post, Query, Res, Inject, Param, Body, NotFoundException, UseGuards, HttpCode } from '@nestjs/common';
+import {
+  Controller, Get, Post, Query, Res, Inject, Param,
+  Body, NotFoundException, UseGuards, HttpCode, Request,
+} from '@nestjs/common';
 import { Response } from 'express';
 import * as ExcelJS from 'exceljs';
 import * as AdmZip from 'adm-zip';
@@ -12,6 +15,7 @@ import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
 
 class ExportarCatalogoDto {
+  @IsString() expedienteId: string;
   @IsArray() @IsString({ each: true }) secciones: string[];
   @IsBoolean() incluirArchivos: boolean;
 }
@@ -32,6 +36,8 @@ export class CatalogoController {
     @Inject('MultimediaRepositoryPort')
     private readonly multimediaRepo: MultimediaRepositoryPort,
   ) {}
+
+  // ─── Portal público ────────────────────────────────────────────────────────
 
   @Get()
   async consultarPortalPublico(@Query() query: BusquedaPublicaDto) {
@@ -108,7 +114,6 @@ export class CatalogoController {
         comentariosFinales: secciones.datosTecnicos.comentariosFinales,
       } : null,
       multimedia,
-      // Sección 2 (Ubicación) y Sección 8 (Aval/Ficha) NO se exponen
     };
   }
 
@@ -133,77 +138,233 @@ export class CatalogoController {
     res.end(archivo.contenido);
   }
 
+  // ─── Exportar (usuario autenticado) ───────────────────────────────────────
+
+  @Get('mis-expedientes')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('Investigador', 'AutoridadIndigena')
+  async misExpedientes(@Request() req: any) {
+    const { items } = await this.expedienteRepo.buscar(
+      { pagina: 1, limite: 1000 },
+      { rol: req.user.rol, usuarioId: req.user.id },
+    );
+    return items.map((exp) => ({
+      id: exp.id,
+      folio: exp.folio,
+      nombreLugar: exp.nombreLugar,
+      comunidad: exp.comunidad,
+      puebloOriginario: exp.puebloOriginario,
+      estado: exp.estado,
+      fechaCreacion: exp.fechaCreacion,
+    }));
+  }
+
   @Post('exportar')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('Investigador')
+  @Roles('Investigador', 'AutoridadIndigena')
   @HttpCode(200)
-  async exportarCatalogo(@Body() dto: ExportarCatalogoDto, @Res() res: Response) {
-    const { items } = await this.expedienteRepo.buscar({ estado: 'Completo', pagina: 1, limite: 5000 }, { rol: 'Administrador', usuarioId: '' });
+  async exportarCatalogo(
+    @Body() dto: ExportarCatalogoDto,
+    @Res() res: Response,
+    @Request() req: any,
+  ) {
+    const exp = await this.expedienteRepo.findByIdConPermiso(dto.expedienteId, req.user.id, req.user.rol);
+    if (!exp) throw new NotFoundException('Expediente no encontrado o sin permiso de acceso');
+
+    const seccData = await this.obtenerSeccionesUseCase.execute(exp.id);
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'SIRER-PI';
     workbook.created = new Date();
-    const sheet = workbook.addWorksheet('Catálogo SIRER-PI');
 
-    const cols: ExcelJS.Column[] = [
-      { header: 'Folio', key: 'folio', width: 14 } as any,
-      { header: 'Nombre del Lugar', key: 'nombreLugar', width: 32 } as any,
-      { header: 'Pueblo Originario', key: 'puebloOriginario', width: 24 } as any,
-      { header: 'Comunidad', key: 'comunidad', width: 24 } as any,
-      { header: 'Tipo de Espacio', key: 'tipoEspacio', width: 22 } as any,
-      { header: 'Estado', key: 'estado', width: 14 } as any,
-    ];
+    const styleHeader = (row: ExcelJS.Row) => {
+      row.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      (row as any).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8B1A1A' } };
+      row.alignment = { vertical: 'middle', horizontal: 'center' };
+      row.height = 22;
+    };
 
+    const addKV = (sheet: ExcelJS.Worksheet, campo: string, valor: string | number) => {
+      sheet.addRow({ campo, valor });
+    };
+
+    // ── Sección 1: Datos Generales ──────────────────────────────────────────
     if (dto.secciones.includes('datosGenerales')) {
-      cols.push({ header: 'Núcleo Agrario', key: 'nucleoAgrario', width: 20 } as any);
-      cols.push({ header: 'No. Levantamiento', key: 'numeroLevantamiento', width: 18 } as any);
-      cols.push({ header: 'Fecha Levantamiento', key: 'fechaLevantamiento', width: 18 } as any);
-      cols.push({ header: 'Alias', key: 'alias', width: 20 } as any);
-      cols.push({ header: 'Cómo se llega', key: 'comoSeLlega', width: 36 } as any);
+      const sheet = workbook.addWorksheet('1. Datos Generales');
+      sheet.columns = [
+        { header: 'Campo', key: 'campo', width: 36 } as any,
+        { header: 'Valor', key: 'valor', width: 60 } as any,
+      ];
+      styleHeader(sheet.getRow(1));
+      addKV(sheet, 'Folio', exp.folio);
+      addKV(sheet, 'Nombre del Lugar', exp.nombreLugar);
+      addKV(sheet, 'Alias', exp.alias ?? '');
+      addKV(sheet, 'Pueblo Originario', exp.puebloOriginario);
+      addKV(sheet, 'Comunidad', exp.comunidad);
+      addKV(sheet, 'Núcleo Agrario', exp.nucleoAgrario ?? '');
+      addKV(sheet, 'Número de Levantamiento', exp.numeroLevantamiento ?? '');
+      addKV(sheet, 'Fecha de Levantamiento', exp.fechaLevantamiento ? new Date(exp.fechaLevantamiento).toLocaleDateString('es-MX') : '');
+      addKV(sheet, 'Tipo de Espacio', exp.tipoEspacio ?? '');
+      addKV(sheet, 'Tipo de Espacio (personalizado)', exp.tipoEspacioPersonalizado ?? '');
+      addKV(sheet, 'Cómo se llega', exp.comoSeLlega ?? '');
+      addKV(sheet, 'Estado del expediente', exp.estado);
+      addKV(sheet, 'Publicado en portal', exp.publicado ? 'Sí' : 'No');
+      addKV(sheet, 'Ficha PDF cargada', exp.fichaFisicaCargada ? 'Sí' : 'No');
+      addKV(sheet, 'Fecha de creación', exp.fechaCreacion ? new Date(exp.fechaCreacion).toLocaleDateString('es-MX') : '');
+      addKV(sheet, 'Última modificación', exp.fechaUltimaModificacion ? new Date(exp.fechaUltimaModificacion).toLocaleDateString('es-MX') : '');
     }
 
-    sheet.columns = cols;
+    // ── Sección 2: Ubicación Geográfica ─────────────────────────────────────
+    if (dto.secciones.includes('ubicacion') && seccData.ubicacion) {
+      const ub = seccData.ubicacion as any;
+      const sheet = workbook.addWorksheet('2. Ubicación Geográfica');
+      sheet.columns = [
+        { header: 'Campo', key: 'campo', width: 36 } as any,
+        { header: 'Valor', key: 'valor', width: 60 } as any,
+      ];
+      styleHeader(sheet.getRow(1));
+      addKV(sheet, 'Estado / Entidad Federativa', ub.estado ?? '');
+      addKV(sheet, 'Municipio', ub.municipio ?? '');
+      addKV(sheet, 'Localidad', ub.localidad ?? '');
+      addKV(sheet, 'Tipo de Propiedad', ub.tipoPropiedad ?? '');
+      addKV(sheet, 'Poblados Próximos', ub.pobladosProximos ?? '');
+      addKV(sheet, 'Tipo de Georreferencia', ub.tipoGeorreferencia ?? '');
+      addKV(sheet, 'Latitud (decimal)', ub.latDecimal?.toString() ?? '');
+      addKV(sheet, 'Longitud (decimal)', ub.lngDecimal?.toString() ?? '');
+      addKV(sheet, 'Latitud (GMS)', ub.latGMS ?? '');
+      addKV(sheet, 'Longitud (GMS)', ub.lngGMS ?? '');
+      addKV(sheet, 'Altura (msnm)', ub.altura?.toString() ?? '');
+      addKV(sheet, 'Área (m²)', ub.area?.toString() ?? '');
+      addKV(sheet, 'UTM', ub.utm ?? '');
+      addKV(sheet, 'Punto de referencia GPS', ub.puntoReferenciaGps ?? '');
 
-    const headerRow = sheet.getRow(1);
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8B1A1A' } };
-    headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
-    headerRow.height = 22;
-
-    for (const exp of items) {
-      let seccData: any = {};
-      if (dto.secciones.some((s) => ['ubicacion', 'historiaOral', 'elementos', 'conservacion', 'datosTecnicos'].includes(s))) {
-        try { seccData = await this.obtenerSeccionesUseCase.execute(exp.id); } catch { seccData = {}; }
+      const puntos: any[] = ub.puntosPoligonal ?? [];
+      if (puntos.length > 0) {
+        sheet.addRow({});
+        const hdr = sheet.addRow({ campo: 'PUNTOS POLIGONALES', valor: '' });
+        (hdr as any).font = { bold: true };
+        sheet.addRow({ campo: 'Punto de referencia', valor: 'UTM | Margen error | Altura' });
+        puntos.forEach((p, i) =>
+          sheet.addRow({ campo: `Punto ${i + 1}: ${p.puntoReferencia}`, valor: `${p.utm ?? ''} | ${p.margenError ?? ''} | ${p.altura ?? ''}` }),
+        );
       }
-      const row: Record<string, any> = {
-        folio: exp.folio,
-        nombreLugar: exp.nombreLugar,
-        puebloOriginario: exp.puebloOriginario,
-        comunidad: exp.comunidad,
-        tipoEspacio: exp.tipoEspacio ?? '',
-        estado: exp.estado,
-      };
-      if (dto.secciones.includes('datosGenerales')) {
-        row.nucleoAgrario = exp.nucleoAgrario ?? '';
-        row.numeroLevantamiento = exp.numeroLevantamiento ?? '';
-        row.fechaLevantamiento = exp.fechaLevantamiento ? new Date(exp.fechaLevantamiento).toLocaleDateString('es-MX') : '';
-        row.alias = exp.alias ?? '';
-        row.comoSeLlega = exp.comoSeLlega ?? '';
-      }
-      sheet.addRow(row);
     }
 
-    sheet.eachRow((row, rowNum) => {
-      if (rowNum > 1) {
-        row.fill = rowNum % 2 === 0
-          ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FAFB' } }
-          : { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+    // ── Sección 3: Historia Oral ─────────────────────────────────────────────
+    if (dto.secciones.includes('historiaOral') && seccData.historiaOral) {
+      const h = seccData.historiaOral as any;
+      const sheet = workbook.addWorksheet('3. Historia Oral');
+      sheet.columns = [
+        { header: 'Campo', key: 'campo', width: 36 } as any,
+        { header: 'Valor', key: 'valor', width: 80 } as any,
+      ];
+      styleHeader(sheet.getRow(1));
+      addKV(sheet, 'Historia y Relatos', h.historiaRelatos ?? '');
+
+      const informantes: any[] = h.informantes ?? [];
+      if (informantes.length > 0) {
+        sheet.addRow({});
+        const hdr = sheet.addRow({ campo: 'INFORMANTES', valor: '' });
+        (hdr as any).font = { bold: true };
+        sheet.addRow({ campo: 'Nombre', valor: 'Procedencia | Cargo / Rol' });
+        informantes.forEach((inf) =>
+          sheet.addRow({ campo: inf.nombre ?? '', valor: `${inf.procedencia ?? ''} | ${inf.cargoRol ?? ''}` }),
+        );
       }
-    });
+
+      const rituales: any[] = h.rituales ?? [];
+      if (rituales.length > 0) {
+        sheet.addRow({});
+        const hdr = sheet.addRow({ campo: 'RITUALES Y CEREMONIAS', valor: '' });
+        (hdr as any).font = { bold: true };
+        sheet.addRow({ campo: 'Tipo — Nombre', valor: 'Temporalidad | Descripción' });
+        rituales.forEach((r) => {
+          const tipoLabel = r.tipo + (r.tipoPersonalizado ? ` (${r.tipoPersonalizado})` : '');
+          sheet.addRow({ campo: `${tipoLabel} — ${r.nombre ?? ''}`, valor: `${r.temporalidad ?? ''} | ${r.descripcion ?? ''}` });
+        });
+      }
+    }
+
+    // ── Sección 4: Elementos Físicos ─────────────────────────────────────────
+    if (dto.secciones.includes('elementos')) {
+      const elementos: any[] = seccData.elementos ?? [];
+      const sheet = workbook.addWorksheet('4. Elementos Físicos');
+      sheet.columns = [
+        { header: 'Tipo', key: 'tipo', width: 20 } as any,
+        { header: 'Forma', key: 'forma', width: 24 } as any,
+        { header: 'Ancestro / Deidad', key: 'ancestroDeidad', width: 26 } as any,
+        { header: 'Uso del Lugar', key: 'usoLugar', width: 32 } as any,
+        { header: 'Características', key: 'caracteristicas', width: 40 } as any,
+        { header: 'Elementos del Lugar', key: 'elementosLugar', width: 40 } as any,
+        { header: 'Largo (m)', key: 'largoM', width: 12 } as any,
+        { header: 'Ancho (m)', key: 'anchoM', width: 12 } as any,
+        { header: 'Alto (m)', key: 'altoM', width: 12 } as any,
+        { header: 'Perímetro (m)', key: 'perimetroM', width: 14 } as any,
+      ];
+      styleHeader(sheet.getRow(1));
+      elementos.forEach((el) =>
+        sheet.addRow({
+          tipo: el.tipo ?? '',
+          forma: el.forma ?? '',
+          ancestroDeidad: el.ancestroDeidad ?? '',
+          usoLugar: el.usoLugar ?? '',
+          caracteristicas: el.caracteristicas ?? '',
+          elementosLugar: el.elementosLugar ?? '',
+          largoM: el.largoM ?? '',
+          anchoM: el.anchoM ?? '',
+          altoM: el.altoM ?? '',
+          perimetroM: el.perimetroM ?? '',
+        }),
+      );
+    }
+
+    // ── Sección 6: Conservación y Riesgos ────────────────────────────────────
+    if (dto.secciones.includes('conservacion') && seccData.conservacion) {
+      const c = seccData.conservacion as any;
+      const sheet = workbook.addWorksheet('6. Conservación y Riesgos');
+      sheet.columns = [
+        { header: 'Campo', key: 'campo', width: 36 } as any,
+        { header: 'Descripción', key: 'valor', width: 80 } as any,
+      ];
+      styleHeader(sheet.getRow(1));
+      addKV(sheet, 'Daños por causas humanas', c.danosHumanos ?? '');
+      addKV(sheet, 'Daños por causas naturales', c.danosNaturales ?? '');
+      addKV(sheet, 'Riesgos por causas humanas', c.riesgosHumanos ?? '');
+      addKV(sheet, 'Riesgos por causas naturales', c.riesgosNaturales ?? '');
+    }
+
+    // ── Sección 7: Datos Técnicos ─────────────────────────────────────────────
+    if (dto.secciones.includes('datosTecnicos') && seccData.datosTecnicos) {
+      const dt = seccData.datosTecnicos as any;
+      const sheet = workbook.addWorksheet('7. Datos Técnicos');
+      sheet.columns = [
+        { header: 'Campo', key: 'campo', width: 40 } as any,
+        { header: 'Valor', key: 'valor', width: 60 } as any,
+      ];
+      styleHeader(sheet.getRow(1));
+      addKV(sheet, 'Fecha del Levantamiento', dt.fechaLevantamiento ? new Date(dt.fechaLevantamiento).toLocaleDateString('es-MX') : '');
+      addKV(sheet, 'Hora de Inicio', dt.horaInicio ?? '');
+      addKV(sheet, 'Hora de Fin', dt.horaFin ?? '');
+      addKV(sheet, 'Número de Fotografías', dt.numeroFotografias?.toString() ?? '');
+      addKV(sheet, 'Fotografías: Archivo desde (nombre)', dt.fotoArchivoDesde ?? '');
+      addKV(sheet, 'Fotografías: Archivo hasta (nombre)', dt.fotoArchivoHasta ?? '');
+      addKV(sheet, 'Número de Grabaciones', dt.numeroGrabaciones?.toString() ?? '');
+      addKV(sheet, 'Grabaciones: Archivo desde (nombre)', dt.grabacionArchivoDesde ?? '');
+      addKV(sheet, 'Grabaciones: Archivo hasta (nombre)', dt.grabacionArchivoHasta ?? '');
+      addKV(sheet, 'Duración Total de Grabaciones', dt.duracionTotalGrabaciones ?? '');
+      addKV(sheet, 'Número de Georreferencias', dt.numeroGeorreferencias?.toString() ?? '');
+      addKV(sheet, 'Georreferencias: Archivo desde (nombre)', dt.geoArchivoDesde ?? '');
+      addKV(sheet, 'Georreferencias: Archivo hasta (nombre)', dt.geoArchivoHasta ?? '');
+      addKV(sheet, 'Integrantes del Equipo', (dt.integrantesEquipo ?? []).join(', '));
+      addKV(sheet, 'Comentarios Finales', dt.comentariosFinales ?? '');
+    }
+
+    // ── Enviar respuesta ────────────────────────────────────────────────────
+    const nombreBase = `${exp.folio}_${exp.nombreLugar.replace(/[^a-zA-Z0-9À-ɏ]/g, '_').slice(0, 40)}`;
 
     if (!dto.incluirArchivos) {
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="catalogo-sirer-pi.xlsx"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreBase}.xlsx"`);
       await workbook.xlsx.write(res);
       res.end();
       return;
@@ -211,26 +372,26 @@ export class CatalogoController {
 
     const excelBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
     const zip = new AdmZip();
-    zip.addFile('catalogo-sirer-pi.xlsx', excelBuffer);
+    zip.addFile(`${nombreBase}.xlsx`, excelBuffer);
 
-    for (const exp of items) {
-      const archivos = await this.multimediaRepo.findByExpedienteId(exp.id);
-      for (const a of archivos) {
-        if (a.tipo === 'ficha_pdf') continue;
-        const archivoConContenido = await this.multimediaRepo.findOneWithContent(a.id);
-        if (archivoConContenido?.contenido) {
-          const nombreCarpeta = `${exp.folio}-${exp.nombreLugar.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 30)}`;
-          zip.addFile(`archivos/${nombreCarpeta}/${a.nombre}`, archivoConContenido.contenido as Buffer);
-        }
+    const archivos = await this.multimediaRepo.findByExpedienteId(exp.id);
+    for (const a of archivos) {
+      if (a.tipo === 'ficha_pdf') continue;
+      const archivoConContenido = await this.multimediaRepo.findOneWithContent(a.id);
+      if (archivoConContenido?.contenido) {
+        const carpeta = a.seccion ? `archivos/${a.seccion}` : 'archivos';
+        zip.addFile(`${carpeta}/${a.nombre}`, archivoConContenido.contenido as Buffer);
       }
     }
 
     const zipBuffer = zip.toBuffer();
     res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', `attachment; filename="catalogo-sirer-pi.zip"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${nombreBase}.zip"`);
     res.setHeader('Content-Length', zipBuffer.length);
     res.end(zipBuffer);
   }
+
+  // ── Generar catálogo completo (admin) ───────────────────────────────────────
 
   @Post('generar')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -263,7 +424,7 @@ export class CatalogoController {
 
     const headerRow = sheet.getRow(1);
     headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8B1A1A' } };
+    (headerRow as any).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8B1A1A' } };
     headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
     headerRow.height = 22;
 
@@ -275,15 +436,13 @@ export class CatalogoController {
         comunidad: exp.comunidad,
         tipoEspacio: exp.tipoEspacio ?? '',
         estado: exp.estado,
-        fechaCreacion: exp.fechaCreacion
-          ? new Date(exp.fechaCreacion).toLocaleDateString('es-MX')
-          : '',
+        fechaCreacion: exp.fechaCreacion ? new Date(exp.fechaCreacion).toLocaleDateString('es-MX') : '',
       });
     });
 
     sheet.eachRow((row, rowNumber) => {
       if (rowNumber > 1) {
-        row.fill = rowNumber % 2 === 0
+        (row as any).fill = rowNumber % 2 === 0
           ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FAFB' } }
           : { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
       }
