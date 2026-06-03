@@ -259,19 +259,15 @@ describe('ExpedienteController', () => {
 
   // ─── CU-12: Eliminar expediente (baja lógica) ─────────────────────────────
   describe('CU-12 — Eliminar expediente (baja lógica)', () => {
-    it('actor autorizado: solo Investigador', () => {
+    it('actores autorizados: Investigador y AutoridadIndigena (CU-12 FA-01)', () => {
       const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
-      expect(roles).toEqual(['Investigador']);
+      expect(roles).toContain('Investigador');
+      expect(roles).toContain('AutoridadIndigena');
     });
 
     it('Administrador no puede eliminar expedientes', () => {
       const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
       expect(roles).not.toContain('Administrador');
-    });
-
-    it('AutoridadIndigena no puede eliminar expedientes', () => {
-      const roles = rolesOf(ExpedienteController.prototype.eliminarExpediente);
-      expect(roles).not.toContain('AutoridadIndigena');
     });
 
     it('Investigador puede dar de baja sus propios borradores', async () => {
@@ -280,6 +276,14 @@ describe('ExpedienteController', () => {
       await ctrl.eliminarExpediente('exp-2', reqInvestigador);
 
       expect(mockEliminar).toHaveBeenCalledWith('exp-2', 'inv-1', 'Investigador');
+    });
+
+    it('AutoridadIndigena puede dar de baja expedientes donde participó', async () => {
+      mockEliminar.mockResolvedValue(undefined);
+
+      await ctrl.eliminarExpediente('exp-3', reqAutoridad);
+
+      expect(mockEliminar).toHaveBeenCalledWith('exp-3', 'aut-1', 'AutoridadIndigena');
     });
   });
 

@@ -79,7 +79,17 @@ export class ExpedienteDomainService {
   }
 
   validarPermisoBaja(exp: Expediente, usuarioId: string, rol: string): void {
-    if (rol === 'Investigador' && exp.estado === 'Borrador' && exp.investigadorId === usuarioId) return;
+    if (exp.estado !== 'Borrador') throw new AccesoDenegadoException();
+    if (rol === 'Investigador') {
+      const esPropietario = exp.investigadorId === usuarioId;
+      const esParticipante = (exp.investigadoresAsignados ?? []).includes(usuarioId);
+      if (esPropietario || esParticipante) return;
+    }
+    if (rol === 'AutoridadIndigena') {
+      const esPropietaria = exp.investigadorId === usuarioId;
+      const esParticipante = (exp.autoridadesAsignadas ?? []).includes(usuarioId);
+      if (esPropietaria || esParticipante) return;
+    }
     throw new AccesoDenegadoException();
   }
 

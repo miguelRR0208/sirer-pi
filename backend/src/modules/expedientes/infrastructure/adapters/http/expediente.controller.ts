@@ -120,7 +120,7 @@ export class ExpedienteController {
   }
 
   @Delete(':id')
-  @Roles('Investigador')
+  @Roles('Investigador', 'AutoridadIndigena')
   eliminarExpediente(@Param('id') id: string, @Request() req: any) {
     return this.eliminarExpedienteUseCase.execute(id, req.user.id, req.user.rol);
   }

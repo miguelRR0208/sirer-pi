@@ -34,7 +34,7 @@ interface ArchivoNuevo {
 }
 
 const MAX_IMAGENES = 20;
-const MAX_VIDEOS = 5;
+const MAX_VIDEOS = 10;
 const MAX_IMG_MB = 10;
 const MAX_VIDEO_MB = 100;
 
