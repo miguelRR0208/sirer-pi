@@ -1,11 +1,14 @@
 import {
   Controller, Get, Post, Query, Res, Inject, Param,
-  Body, NotFoundException, UseGuards, HttpCode, Request,
+  Body, NotFoundException, UseGuards, HttpCode, Request, StreamableFile,
 } from '@nestjs/common';
 import { Response } from 'express';
 import * as ExcelJS from 'exceljs';
 import * as AdmZip from 'adm-zip';
-import { IsOptional, IsString, IsNumber, IsArray, IsBoolean } from 'class-validator';
+import {
+  IsOptional, IsString, IsNumber, IsArray, IsBoolean,
+  IsNotEmpty, ArrayNotEmpty, IsIn,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ExpedienteRepositoryPort } from '../../../../expedientes/domain/ports/expediente.repository-port';
 import { ObtenerSeccionesExpedienteUseCase } from '../../../../expedientes/application/use-cases/obtener-secciones-expediente.use-case';
@@ -14,10 +17,24 @@ import { JwtAuthGuard } from '../../../../../shared/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../../../shared/guards/roles.guard';
 import { Roles } from '../../../../../shared/decorators/roles.decorator';
 
+const SECCIONES_VALIDAS = [
+  'datosGenerales', 'ubicacion', 'historiaOral',
+  'elementos', 'conservacion', 'datosTecnicos',
+] as const;
+
 class ExportarCatalogoDto {
-  @IsString() expedienteId: string;
-  @IsArray() @IsString({ each: true }) secciones: string[];
-  @IsBoolean() incluirArchivos: boolean;
+  @IsString()
+  @IsNotEmpty()
+  expedienteId: string;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @IsIn([...SECCIONES_VALIDAS], { each: true })
+  secciones: string[];
+
+  @IsBoolean()
+  incluirArchivos: boolean;
 }
 
 class BusquedaPublicaDto {
@@ -25,6 +42,11 @@ class BusquedaPublicaDto {
   @IsOptional() @IsString() comunidad?: string;
   @IsOptional() @IsNumber() @Type(() => Number) pagina?: number;
   @IsOptional() @IsNumber() @Type(() => Number) limite?: number;
+}
+
+/** Elimina caracteres no ASCII del nombre para usarlo como nombre de archivo. */
+function sanitizarNombreArchivo(folio: string, nombreLugar: string): string {
+  return `${folio}_${nombreLugar.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40)}`;
 }
 
 @Controller('catalogo')
@@ -165,9 +187,8 @@ export class CatalogoController {
   @HttpCode(200)
   async exportarCatalogo(
     @Body() dto: ExportarCatalogoDto,
-    @Res() res: Response,
     @Request() req: any,
-  ) {
+  ): Promise<StreamableFile> {
     const exp = await this.expedienteRepo.findByIdConPermiso(dto.expedienteId, req.user.id, req.user.rol);
     if (!exp) throw new NotFoundException('Expediente no encontrado o sin permiso de acceso');
 
@@ -359,17 +380,19 @@ export class CatalogoController {
       addKV(sheet, 'Comentarios Finales', dt.comentariosFinales ?? '');
     }
 
-    // ── Enviar respuesta ────────────────────────────────────────────────────
-    const nombreBase = `${exp.folio}_${exp.nombreLugar.replace(/[^a-zA-Z0-9À-ɏ]/g, '_').slice(0, 40)}`;
+    const nombreBase = sanitizarNombreArchivo(exp.folio, exp.nombreLugar);
 
+    // ── Excel solo ──────────────────────────────────────────────────────────
     if (!dto.incluirArchivos) {
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-      res.setHeader('Content-Disposition', `attachment; filename="${nombreBase}.xlsx"`);
-      await workbook.xlsx.write(res);
-      res.end();
-      return;
+      const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+      return new StreamableFile(buffer, {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        disposition: `attachment; filename="${nombreBase}.xlsx"`,
+        length: buffer.length,
+      });
     }
 
+    // ── Excel + ZIP con multimedia ──────────────────────────────────────────
     const excelBuffer = Buffer.from(await workbook.xlsx.writeBuffer());
     const zip = new AdmZip();
     zip.addFile(`${nombreBase}.xlsx`, excelBuffer);
@@ -380,15 +403,19 @@ export class CatalogoController {
       const archivoConContenido = await this.multimediaRepo.findOneWithContent(a.id);
       if (archivoConContenido?.contenido) {
         const carpeta = a.seccion ? `archivos/${a.seccion}` : 'archivos';
-        zip.addFile(`${carpeta}/${a.nombre}`, archivoConContenido.contenido as Buffer);
+        const contenidoBuffer = Buffer.isBuffer(archivoConContenido.contenido)
+          ? archivoConContenido.contenido
+          : Buffer.from(archivoConContenido.contenido);
+        zip.addFile(`${carpeta}/${a.nombre}`, contenidoBuffer);
       }
     }
 
     const zipBuffer = zip.toBuffer();
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', `attachment; filename="${nombreBase}.zip"`);
-    res.setHeader('Content-Length', zipBuffer.length);
-    res.end(zipBuffer);
+    return new StreamableFile(zipBuffer, {
+      type: 'application/zip',
+      disposition: `attachment; filename="${nombreBase}.zip"`,
+      length: zipBuffer.length,
+    });
   }
 
   // ── Generar catálogo completo (admin) ───────────────────────────────────────
@@ -397,7 +424,7 @@ export class CatalogoController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('Administrador')
   @HttpCode(200)
-  async generarCatalogo(@Query() query: { comunidad?: string }, @Res() res: Response) {
+  async generarCatalogo(@Query() query: { comunidad?: string }): Promise<StreamableFile> {
     const { items } = await this.expedienteRepo.buscarPublicos({
       comunidad: query.comunidad,
       pagina: 1,
@@ -456,10 +483,12 @@ export class CatalogoController {
       });
     });
 
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="catalogo-sirer-pi-${Date.now()}.xlsx"`);
-
-    await workbook.xlsx.write(res);
-    res.end();
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const filename = `catalogo-sirer-pi-${Date.now()}.xlsx`;
+    return new StreamableFile(buffer, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: `attachment; filename="${filename}"`,
+      length: buffer.length,
+    });
   }
 }
