@@ -15,6 +15,7 @@ export class EditarUbicacionDto {
   @IsOptional() @IsString() tipoPropiedad?: string;
   @IsOptional() @IsString() pobladosProximos?: string;
   @IsOptional() @IsIn(['punto', 'linea', 'poligono']) tipoGeorreferencia?: string;
+  @IsOptional() @IsString() puntoReferenciaGps?: string;
   @IsOptional() @IsNumber() @Type(() => Number) latDecimal?: number;
   @IsOptional() @IsNumber() @Type(() => Number) lngDecimal?: number;
   @IsOptional() @IsString() latGMS?: string;

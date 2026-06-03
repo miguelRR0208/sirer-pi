@@ -78,7 +78,6 @@ export default function PortalPublico() {
           <nav className="portal-nav">
             <a onClick={() => navigate('/portal')}>Inicio</a>
             <a onClick={() => navigate('/portal/catalogo')}>Catálogo</a>
-            <a onClick={() => navigate('/dashboard')} style={{ fontSize: 12, opacity: 0.8 }}>Panel Administrativo</a>
           </nav>
         </header>
 

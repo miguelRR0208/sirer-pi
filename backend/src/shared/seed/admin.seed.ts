@@ -61,7 +61,7 @@ export class AdminSeedService implements OnApplicationBootstrap {
           activo: true,
         }),
       );
-      this.logger.log(`Usuario seed creado: ${u.username} / ${u.password}`);
+      this.logger.log(`Usuario seed creado: ${u.username}`);
     }
   }
 }

@@ -57,6 +57,14 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
         </div>
       </div>
 
+      <div className="alert alert-info" style={{ fontSize: 12 }}>
+        <span className="material-icons" style={{ fontSize: 15 }}>info</span>
+        <span>
+          <strong>Nota:</strong> El sistema únicamente verifica que se haya subido un archivo en esta sección.
+          No valida automáticamente que las firmas o sellos estén presentes — esa verificación la realiza el administrador INAH al revisar el expediente.
+        </span>
+      </div>
+
       {fichaExistente && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#F0FDF4', border: '1px solid #A7F3D0', borderRadius: 8, padding: '12px 16px' }}>
           <span className="material-icons" style={{ color: '#059669', fontSize: 22 }}>check_circle</span>

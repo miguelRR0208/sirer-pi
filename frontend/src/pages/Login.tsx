@@ -18,7 +18,7 @@ export default function Login() {
       await iniciarSesion(correo, contrasena);
       navigate('/dashboard');
     } catch {
-      setError('Credenciales inválidas. Verifica tu correo y contraseña.');
+      setError('Credenciales inválidas. Verifica tu usuario y contraseña.');
     } finally {
       setCargando(false);
     }
