@@ -50,9 +50,10 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
       );
     }
     if (restriccion.rol === 'AutoridadIndigena') {
-      qb.andWhere(`e.autoridades_asignadas @> :uid::jsonb`, {
-        uid: JSON.stringify([restriccion.usuarioId]),
-      });
+      qb.andWhere(
+        '(e.investigador_id = :uid OR e.autoridades_asignadas @> :uidArr::jsonb)',
+        { uid: restriccion.usuarioId, uidArr: JSON.stringify([restriccion.usuarioId]) },
+      );
     }
     if (filtros.puebloOriginario) {
       qb.andWhere('e.pueblo_originario ILIKE :po', { po: `%${filtros.puebloOriginario}%` });
@@ -99,7 +100,7 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     }
     if (rol === 'AutoridadIndigena') {
       const asignadas: string[] = found.autoridadesAsignadas ?? [];
-      if (!asignadas.includes(usuarioId)) return null;
+      if (found.investigadorId !== usuarioId && !asignadas.includes(usuarioId)) return null;
     }
     return this.toEntity(found);
   }

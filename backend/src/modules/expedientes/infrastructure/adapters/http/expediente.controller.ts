@@ -222,6 +222,17 @@ export class ExpedienteController {
     return { expedienteId: id, investigadoresAsignados: dto.autoridadesIds.length };
   }
 
+  @Post(':id/completar')
+  @Roles('Investigador', 'AutoridadIndigena')
+  async completarExpediente(@Param('id') id: string) {
+    const habilitaCompleto = await this.expedienteAdapter.verificarCompletitud(id);
+    if (habilitaCompleto) {
+      await this.expedienteAdapter.cambiarEstado(id, 'Completo');
+    }
+    const exp = await this.expedienteAdapter.findById(id);
+    return { estado: exp?.estado ?? 'Borrador' };
+  }
+
   @Post(':id/publicar')
   @Roles('Investigador')
   publicarExpediente(@Param('id') id: string) {

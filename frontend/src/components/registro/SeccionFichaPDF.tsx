@@ -39,6 +39,8 @@ export default function SeccionFichaPDF({ expedienteId, onFinalizar, onAnterior 
     setSubiendo(true);
     if (archivo) {
       await expedientesApi.cargarFichaPDF(expedienteId, archivo).catch(() => null);
+    } else if (fichaExistente) {
+      await expedientesApi.completar(expedienteId).catch(() => null);
     }
     setSubiendo(false);
     onFinalizar();

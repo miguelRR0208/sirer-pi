@@ -253,7 +253,7 @@ export default function DetalleExpediente() {
 
   const esAdmin = usuario?.rol === 'Administrador';
   const puedeEditar = !esAdmin && (usuario?.rol === 'Investigador' || usuario?.rol === 'AutoridadIndigena');
-  const puedePublicar = puedeEditar;
+  const puedePublicar = usuario?.rol === 'Investigador';
 
   const [expediente, setExpediente] = useState<Expediente | null>(null);
   const [secciones, setSecciones] = useState<Secciones>({});
