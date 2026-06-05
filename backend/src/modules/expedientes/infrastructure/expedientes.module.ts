@@ -77,6 +77,7 @@ import { ExpedienteController } from './adapters/http/expediente.controller';
   ],
   exports: [
     { provide: 'ExpedienteRepositoryPort', useClass: ExpedienteOrmAdapter },
+    ExpedienteOrmAdapter,
     ExpedienteDomainService,
     ObtenerSeccionesExpedienteUseCase,
     UbicacionOrmAdapter,
