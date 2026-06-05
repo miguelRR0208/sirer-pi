@@ -1,9 +1,29 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useRef } from 'react';
 import { expedientesApi } from '../../api/expedientes';
 import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 const TIPOS_RITUAL = ['peregrinacion', 'fiesta', 'ceremonia', 'rito', 'ofrenda', 'recoleccion', 'caceria', 'campamentos', 'otro'] as const;
 const MAX_CHARS = 20000;
+
+const MIME_POR_EXT: Record<string, string> = {
+  mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime',
+  avi: 'video/x-msvideo', mkv: 'video/x-matroska', wmv: 'video/x-ms-wmv',
+  mpg: 'video/mpeg', mpeg: 'video/mpeg', '3gp': 'video/3gpp',
+  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/x-m4a', aac: 'audio/aac',
+  ogg: 'audio/ogg', flac: 'audio/flac',
+};
+const MAX_VIDEO_MB = 100;
+const MAX_AUDIO_MB = 500;
+
+interface ArchivoEnCola {
+  localId: string;
+  file: File;
+  nombre: string;
+  estado: 'subiendo' | 'subido' | 'error';
+  progreso: number;
+  backendId?: string;
+  errorMsg?: string;
+}
 
 interface Informante {
   nombre: string;
@@ -75,11 +95,10 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
         }))
       : [],
   );
-  const [archivos, setArchivos] = useState<File[]>([]);
+  const [cola, setCola] = useState<ArchivoEnCola[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
-  const [advertenciaMedia, setAdvertenciaMedia] = useState('');
-  const [datosSalvados, setDatosSalvados] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const addInformante = () => setInformantes((arr) => [...arr, { ...INFORMANTE_VACIO }]);
   const editInformante = (i: number, k: keyof Informante, v: string) =>
@@ -93,38 +112,79 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
   const removeRitual = (i: number) =>
     setRituales((arr) => arr.filter((_, idx) => idx !== i));
 
-  const MIME_POR_EXTENSION: Record<string, string> = {
-    mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime',
-    avi: 'video/x-msvideo', mkv: 'video/x-matroska', wmv: 'video/x-ms-wmv',
-    mpg: 'video/mpeg', mpeg: 'video/mpeg', '3gp': 'video/3gpp',
-    mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/x-m4a', aac: 'audio/aac',
-    ogg: 'audio/ogg', flac: 'audio/flac',
+  const subirArchivo = async (item: ArchivoEnCola) => {
+    try {
+      const res = await expedientesApi.cargarArchivoConProgreso(
+        expedienteId,
+        new File([item.file], item.nombre, { type: item.file.type }),
+        'historiaOral',
+        (pct) => setCola((prev) => prev.map((a) => a.localId === item.localId ? { ...a, progreso: pct } : a)),
+      );
+      setCola((prev) => prev.map((a) =>
+        a.localId === item.localId ? { ...a, estado: 'subido', progreso: 100, backendId: res.ids[0] } : a
+      ));
+    } catch (err: any) {
+      const msg = err?.response?.data?.mensaje ?? err?.response?.data?.message ?? 'Error al subir';
+      setCola((prev) => prev.map((a) =>
+        a.localId === item.localId ? { ...a, estado: 'error', errorMsg: String(msg) } : a
+      ));
+    }
   };
-  const MAX_VIDEO_MB = 100;
 
   const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
-    const errores: string[] = [];
-    const validos: File[] = [];
     for (const f of Array.from(e.target.files)) {
       const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-      const mime = f.type || MIME_POR_EXTENSION[ext] || '';
-      const esVideo = mime.startsWith('video/') || ['video/x-matroska', 'video/x-ms-wmv', 'application/mp4'].includes(mime);
+      const mime = f.type || MIME_POR_EXT[ext] || '';
+      const esVideo = mime.startsWith('video/') || mime === 'application/mp4';
+      const esAudio = mime.startsWith('audio/');
       if (esVideo && f.size > MAX_VIDEO_MB * 1024 * 1024) {
-        errores.push(`"${f.name}" supera ${MAX_VIDEO_MB} MB.`);
+        setCola((prev) => [...prev, {
+          localId: `${Date.now()}-${Math.random()}`,
+          file: f, nombre: f.name,
+          estado: 'error', progreso: 0,
+          errorMsg: `"${f.name}" supera ${MAX_VIDEO_MB} MB máx. para video`,
+        }]);
+        continue;
+      }
+      if (esAudio && f.size > MAX_AUDIO_MB * 1024 * 1024) {
+        setCola((prev) => [...prev, {
+          localId: `${Date.now()}-${Math.random()}`,
+          file: f, nombre: f.name,
+          estado: 'error', progreso: 0,
+          errorMsg: `"${f.name}" supera ${MAX_AUDIO_MB} MB máx. para audio`,
+        }]);
         continue;
       }
       const fileConMime = mime && mime !== f.type ? new File([f], f.name, { type: mime }) : f;
-      validos.push(fileConMime);
+      const nuevoItem: ArchivoEnCola = {
+        localId: `${Date.now()}-${Math.random()}`,
+        file: fileConMime, nombre: f.name,
+        estado: 'subiendo', progreso: 0,
+      };
+      setCola((prev) => [...prev, nuevoItem]);
+      subirArchivo(nuevoItem);
     }
-    if (errores.length) setAdvertenciaMedia(errores.join(' '));
-    else setAdvertenciaMedia('');
-    setArchivos((prev) => [...prev, ...validos]);
     e.target.value = '';
   };
 
-  const removeArchivo = (i: number) =>
-    setArchivos((arr) => arr.filter((_, idx) => idx !== i));
+  const quitarArchivo = async (localId: string) => {
+    const item = cola.find((a) => a.localId === localId);
+    if (!item) return;
+    if (item.backendId) {
+      await expedientesApi.eliminarMultimedia(expedienteId, item.backendId).catch(() => null);
+    }
+    setCola((prev) => prev.filter((a) => a.localId !== localId));
+  };
+
+  const reintentarArchivo = (localId: string) => {
+    const item = cola.find((a) => a.localId === localId);
+    if (!item) return;
+    setCola((prev) => prev.map((a) =>
+      a.localId === localId ? { ...a, estado: 'subiendo', progreso: 0, errorMsg: undefined } : a
+    ));
+    subirArchivo({ ...item, estado: 'subiendo', progreso: 0 });
+  };
 
   const buildPayload = () => ({
     ...(historiaRelatos && { historiaRelatos }),
@@ -140,32 +200,19 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
       .map(buildRitualPayload),
   });
 
+  const haySubiendo = cola.some((a) => a.estado === 'subiendo');
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    // Si ya se guardaron datos y no quedan archivos pendientes, solo avanzar
-    if (datosSalvados && archivos.length === 0) { onSiguiente(); return; }
+    if (haySubiendo) return;
     setGuardando(true);
     setError('');
-    setAdvertenciaMedia('');
-    if (!datosSalvados) {
-      try {
-        await expedientesApi.editarHistoriaOral(expedienteId, buildPayload());
-        setDatosSalvados(true);
-      } catch (err: any) {
-        setGuardando(false);
-        setError(formatError(err));
-        return;
-      }
-    }
-    if (archivos.length > 0) {
-      try {
-        await expedientesApi.cargarMultimedia(expedienteId, archivos, 'historiaOral');
-      } catch (err: any) {
-        const raw = (err as any)?.response?.data?.mensaje ?? (err as any)?.response?.data?.message;
-        setAdvertenciaMedia(`Datos guardados. Los archivos no se subieron (${raw ?? 'error desconocido'}). Haz clic en "Continuar" para avanzar o sube archivos compatibles.`);
-        setGuardando(false);
-        return;
-      }
+    try {
+      await expedientesApi.editarHistoriaOral(expedienteId, buildPayload());
+    } catch (err: any) {
+      setGuardando(false);
+      setError(formatError(err));
+      return;
     }
     setGuardando(false);
     onSiguiente();
@@ -188,13 +235,6 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
           {error}
         </div>
       )}
-      {advertenciaMedia && (
-        <div className="alert" style={{ background: '#FFFBEB', border: '1px solid #FCD34D', color: '#92400E', borderRadius: 6, padding: '8px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="material-icons" style={{ fontSize: 16 }}>warning</span>
-          {advertenciaMedia}
-        </div>
-      )}
-
       {/* Historia oral */}
       <div className="field">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -302,42 +342,81 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
 
       {/* Archivos audio/video */}
       <div className="card">
-        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Archivos de Audio y Video</h3>
-        <GestorArchivosExistentes expedienteId={expedienteId} seccion="historiaOral" label="Grabaciones ya subidas" />
-        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 8 }}>
-          Audio: MP3, WAV, M4A, AAC, OGG — Video: MP4, WebM, MOV — Máx. 500 MB audio / 100 MB video
+        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Archivos de Audio y Video</h3>
+        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 10 }}>
+          Los archivos se suben en cuanto los seleccionas. Audio: MP3, WAV, M4A — Video: MP4, MOV, MKV — Máx. 500 MB audio / 100 MB video.
         </p>
-        <input
-          type="file"
-          accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/webm,audio/flac,video/mp4,video/webm,video/ogg,video/quicktime,video/x-msvideo"
-          multiple
-          onChange={handleFiles}
-          style={{ fontSize: 13, marginBottom: 8 }}
-        />
-        {archivos.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
-            {archivos.map((a, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#F3F4F6', borderRadius: 6, padding: '6px 10px' }}>
-                <span className="material-icons" style={{ fontSize: 16, color: '#6B7280' }}>
-                  {a.type.startsWith('video') ? 'videocam' : 'mic'}
-                </span>
-                <span style={{ fontSize: 12, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {a.name} ({(a.size / 1024).toFixed(0)} KB)
-                </span>
-                <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px', flexShrink: 0 }} onClick={() => removeArchivo(i)}>
-                  <span className="material-icons" style={{ fontSize: 14 }}>close</span>
-                </button>
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="historiaOral" label="Grabaciones ya subidas" />
+        <div style={{ marginTop: 10 }}>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/webm,audio/flac,video/mp4,video/webm,video/ogg,video/quicktime,video/x-msvideo,video/x-matroska,video/x-ms-wmv,video/mpeg"
+            multiple
+            hidden
+            onChange={handleFiles}
+          />
+          <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => inputRef.current?.click()}>
+            <span className="material-icons" style={{ fontSize: 14 }}>attach_file</span>
+            Seleccionar archivos
+          </button>
+        </div>
+
+        {cola.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+            {cola.map((a) => (
+              <div key={a.localId} style={{ background: '#F9FAFB', borderRadius: 6, padding: '8px 10px', border: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="material-icons" style={{ fontSize: 16, color: '#6B7280', flexShrink: 0 }}>
+                    {a.file.type.startsWith('video') ? 'videocam' : 'mic'}
+                  </span>
+                  <span style={{ fontSize: 12, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {a.nombre}
+                    <span style={{ color: 'var(--color-text-muted)', marginLeft: 6 }}>
+                      ({(a.file.size / 1024 / 1024).toFixed(1)} MB)
+                    </span>
+                  </span>
+                  {a.estado === 'subiendo' && (
+                    <span style={{ fontSize: 11, color: 'var(--color-primary)', whiteSpace: 'nowrap' }}>{a.progreso}%</span>
+                  )}
+                  {a.estado === 'subido' && (
+                    <span className="material-icons" style={{ fontSize: 16, color: 'var(--color-success)', flexShrink: 0 }}>check_circle</span>
+                  )}
+                  {a.estado === 'error' && (
+                    <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px', fontSize: 11, color: 'var(--color-primary)', flexShrink: 0 }} onClick={() => reintentarArchivo(a.localId)}>
+                      Reintentar
+                    </button>
+                  )}
+                  <button type="button" className="btn btn-ghost" style={{ padding: '2px 4px', flexShrink: 0 }} onClick={() => quitarArchivo(a.localId)}>
+                    <span className="material-icons" style={{ fontSize: 14, color: 'var(--color-danger)' }}>close</span>
+                  </button>
+                </div>
+                {a.estado === 'subiendo' && (
+                  <div style={{ height: 3, background: '#E5E7EB', borderRadius: 2, marginTop: 6, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', background: 'var(--color-primary)', width: `${a.progreso}%`, transition: 'width 0.25s ease' }} />
+                  </div>
+                )}
+                {a.estado === 'error' && (
+                  <p style={{ fontSize: 11, color: 'var(--color-danger)', margin: '4px 0 0 24px' }}>{a.errorMsg}</p>
+                )}
               </div>
             ))}
           </div>
         )}
       </div>
 
+      {haySubiendo && (
+        <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 6, padding: '8px 12px', fontSize: 13, color: '#1E40AF', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="spinner" style={{ width: 14, height: 14, borderColor: '#1E40AF', borderTopColor: 'transparent' }} />
+          Subiendo archivos... espera antes de avanzar.
+        </div>
+      )}
+
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
         <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
-        <button type="submit" className="btn btn-primary" disabled={guardando}>
+        <button type="submit" className="btn btn-primary" disabled={guardando || haySubiendo}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
-          {datosSalvados ? 'Continuar' : 'Siguiente: Elementos'}
+          Siguiente: Elementos
           <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
         </button>
       </div>
