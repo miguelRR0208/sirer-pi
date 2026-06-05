@@ -142,17 +142,20 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (datosSalvados) { onSiguiente(); return; }
+    // Si ya se guardaron datos y no quedan archivos pendientes, solo avanzar
+    if (datosSalvados && archivos.length === 0) { onSiguiente(); return; }
     setGuardando(true);
     setError('');
     setAdvertenciaMedia('');
-    try {
-      await expedientesApi.editarHistoriaOral(expedienteId, buildPayload());
-      setDatosSalvados(true);
-    } catch (err: any) {
-      setGuardando(false);
-      setError(formatError(err));
-      return;
+    if (!datosSalvados) {
+      try {
+        await expedientesApi.editarHistoriaOral(expedienteId, buildPayload());
+        setDatosSalvados(true);
+      } catch (err: any) {
+        setGuardando(false);
+        setError(formatError(err));
+        return;
+      }
     }
     if (archivos.length > 0) {
       try {
