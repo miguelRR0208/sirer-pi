@@ -1,4 +1,4 @@
-import { useState, useRef, FormEvent } from 'react';
+import { useState, useRef, FormEvent, useEffect } from 'react';
 import { expedientesApi } from '../../api/expedientes';
 import GestorArchivosExistentes from './GestorArchivosExistentes';
 
@@ -65,6 +65,29 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
   });
   const [archivosNuevos, setArchivosNuevos] = useState<ArchivoNuevo[]>([]);
   const [guardando, setGuardando] = useState(false);
+
+  const dtRef = initialData?.datosTecnicos;
+  useEffect(() => {
+    if (!dtRef) return;
+    setForm({
+      fechaLevantamiento: toDateStr(dtRef.fechaLevantamiento),
+      horaInicio: dtRef.horaInicio ?? '',
+      horaFin: dtRef.horaFin ?? '',
+      numeroFotografias: dtRef.numeroFotografias != null ? String(dtRef.numeroFotografias) : '',
+      fotoArchivoDesde: dtRef.fotoArchivoDesde ?? '',
+      fotoArchivoHasta: dtRef.fotoArchivoHasta ?? '',
+      numeroGrabaciones: dtRef.numeroGrabaciones != null ? String(dtRef.numeroGrabaciones) : '',
+      grabacionArchivoDesde: dtRef.grabacionArchivoDesde ?? '',
+      grabacionArchivoHasta: dtRef.grabacionArchivoHasta ?? '',
+      duracion: dtRef.duracionTotalGrabaciones ?? '',
+      numeroGeorreferencias: dtRef.numeroGeorreferencias != null ? String(dtRef.numeroGeorreferencias) : '',
+      geoArchivoDesde: dtRef.geoArchivoDesde ?? '',
+      geoArchivoHasta: dtRef.geoArchivoHasta ?? '',
+      integrantes: dtRef.integrantesEquipo?.join(', ') ?? '',
+      comentariosFinales: dtRef.comentariosFinales ?? '',
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dtRef]);
   const [errorMedia, setErrorMedia] = useState('');
   const inputImgRef = useRef<HTMLInputElement>(null);
   const inputVideoRef = useRef<HTMLInputElement>(null);
@@ -178,8 +201,8 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Datos del levantamiento</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
           <div className="field">
-            <label>Fecha</label>
-            <input className="input" type="date" value={form.fechaLevantamiento} onChange={(e) => set('fechaLevantamiento', e.target.value)} />
+            <label>Fecha<span className="required">*</span></label>
+            <input className="input" type="date" value={form.fechaLevantamiento} onChange={(e) => set('fechaLevantamiento', e.target.value)} required />
           </div>
           <div className="field">
             <label>Hora inicio</label>

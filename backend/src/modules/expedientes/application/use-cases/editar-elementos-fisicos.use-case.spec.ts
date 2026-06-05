@@ -3,6 +3,7 @@ import { ExpedienteDomainService } from '../../domain/expediente.domain-service'
 import { CamposObligatoriosException } from '../../../../shared/exceptions/domain.exceptions';
 
 const mockElementoRepo = { replaceAll: jest.fn() };
+const mockExpedienteRepo = { actualizarDescripcionConformacion: jest.fn().mockResolvedValue(undefined) };
 
 describe('EditarElementosFisicosUseCase', () => {
   let useCase: EditarElementosFisicosUseCase;
@@ -10,7 +11,7 @@ describe('EditarElementosFisicosUseCase', () => {
 
   beforeEach(() => {
     domainService = new ExpedienteDomainService();
-    useCase = new EditarElementosFisicosUseCase(mockElementoRepo as any, domainService);
+    useCase = new EditarElementosFisicosUseCase(mockElementoRepo as any, mockExpedienteRepo as any, domainService);
     jest.clearAllMocks();
   });
 

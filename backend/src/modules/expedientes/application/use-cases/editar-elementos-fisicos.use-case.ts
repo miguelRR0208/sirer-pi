@@ -1,5 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { ElementoRepositoryPort } from '../../domain/ports/elemento.repository-port';
+import { ExpedienteRepositoryPort } from '../../domain/ports/expediente.repository-port';
 import { ExpedienteDomainService } from '../../domain/expediente.domain-service';
 import { ElementoFisico } from '../../domain/entities/elemento-fisico.entity';
 import { EditarElementosFisicosInput, EditarElementosFisicosOutput } from '../dto/editar-elementos-fisicos.dto';
@@ -10,6 +11,8 @@ export class EditarElementosFisicosUseCase {
   constructor(
     @Inject('ElementoRepositoryPort')
     private readonly elementoRepo: ElementoRepositoryPort,
+    @Inject('ExpedienteRepositoryPort')
+    private readonly expedienteRepo: ExpedienteRepositoryPort,
     private readonly domainService: ExpedienteDomainService,
   ) {}
 
@@ -34,6 +37,10 @@ export class EditarElementosFisicosUseCase {
     });
 
     const guardados = await this.elementoRepo.replaceAll(expedienteId, entidades);
+    await this.expedienteRepo.actualizarDescripcionConformacion(
+      expedienteId,
+      input.descripcionLugar ?? null,
+    );
     return { expedienteId, elementosGuardados: guardados.length };
   }
 }

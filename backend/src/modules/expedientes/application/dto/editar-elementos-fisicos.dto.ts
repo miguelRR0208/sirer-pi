@@ -1,4 +1,4 @@
-import { IsArray, IsOptional, IsNumber, IsString, ValidateNested } from 'class-validator';
+import { IsArray, IsOptional, IsNumber, IsString, ValidateNested, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ElementoFisicoDto {
@@ -20,11 +20,15 @@ export class ElementoFisicoDto {
 export class EditarElementosFisicosDto {
   @IsArray() @ValidateNested({ each: true }) @Type(() => ElementoFisicoDto)
   elementos: ElementoFisicoDto[];
+
+  @IsOptional() @IsString() @MaxLength(10000)
+  descripcionLugar?: string;
 }
 
 export interface EditarElementosFisicosInput {
   expedienteId: string;
   elementos: ElementoFisicoDto[];
+  descripcionLugar?: string;
 }
 
 export interface EditarElementosFisicosOutput {

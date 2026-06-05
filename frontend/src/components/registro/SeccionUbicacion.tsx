@@ -1,5 +1,6 @@
-import { useState, FormEvent, useEffect } from 'react';
+import { useState, FormEvent, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import GestorArchivosExistentes from './GestorArchivosExistentes';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { expedientesApi } from '../../api/expedientes';
@@ -84,6 +85,9 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
   const [puntosPoligonal, setPuntosPoligonal] = useState<PuntoPoligonal[]>(initialData?.puntosPoligonal ?? []);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [croquisFile, setCroquisFile] = useState<File | null>(null);
+  const [croquisPreview, setCroquisPreview] = useState('');
+  const inputCroquisRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMunicipios(getMunicipios(form.estado));
@@ -139,12 +143,22 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
     puntosPoligonal: puntosPoligonal.length ? puntosPoligonal : undefined,
   });
 
+  const handleCroquisChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCroquisFile(file);
+    setCroquisPreview(URL.createObjectURL(file));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
     setError('');
     try {
       await expedientesApi.editarUbicacion(expedienteId, buildPayload());
+      if (croquisFile) {
+        await expedientesApi.cargarMultimedia(expedienteId, [croquisFile], 'croquis_referencial').catch(() => null);
+      }
       onSiguiente();
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'Error al guardar ubicación');
@@ -155,6 +169,9 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
 
   const handleAnteriorConGuardado = async () => {
     await expedientesApi.editarUbicacion(expedienteId, buildPayload()).catch(() => null);
+    if (croquisFile) {
+      await expedientesApi.cargarMultimedia(expedienteId, [croquisFile], 'croquis_referencial').catch(() => null);
+    }
     onAnterior();
   };
 
@@ -297,6 +314,38 @@ export default function SeccionUbicacion({ expedienteId, onSiguiente, onAnterior
           </button>
         </div>
       )}
+
+      {/* Croquis referencial */}
+      <div className="card">
+        <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Croquis Referencial</h3>
+        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 10 }}>
+          Imagen de referencia del lugar (JPG o PNG, máx. 10 MB).
+        </p>
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="croquis_referencial" label="Croquis ya subido" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          <input
+            ref={inputCroquisRef}
+            type="file"
+            accept="image/jpeg,image/png"
+            hidden
+            onChange={handleCroquisChange}
+          />
+          <button type="button" className="btn btn-secondary" style={{ fontSize: 12 }} onClick={() => inputCroquisRef.current?.click()}>
+            <span className="material-icons" style={{ fontSize: 14 }}>add_photo_alternate</span>
+            {croquisFile ? 'Cambiar imagen' : 'Subir croquis referencial'}
+          </button>
+          {croquisFile && (
+            <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{croquisFile.name}</span>
+          )}
+        </div>
+        {croquisPreview && (
+          <img
+            src={croquisPreview}
+            alt="Croquis referencial"
+            style={{ marginTop: 10, maxWidth: '100%', maxHeight: 280, borderRadius: 6, objectFit: 'contain', border: '1px solid #E5E7EB' }}
+          />
+        )}
+      </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
         <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>

@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { expedientesApi } from '../../api/expedientes';
 
 const TIPOS_ELEMENTO = ['Natural', 'Natural transformado'] as const;
@@ -29,6 +29,7 @@ interface Props {
   onSiguiente: () => void;
   onAnterior: () => void;
   initialData?: any[];
+  initialDescripcion?: string | null;
 }
 
 const ELEMENTO_VACIO: Elemento = {
@@ -51,11 +52,18 @@ function toFormElemento(raw: any): Elemento {
   };
 }
 
-export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
+const MAX_DESC = 10000;
+
+export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior, initialData, initialDescripcion }: Props) {
   const [elementos, setElementos] = useState<Elemento[]>(
     initialData && initialData.length > 0 ? initialData.map(toFormElemento) : [{ ...ELEMENTO_VACIO }],
   );
+  const [descripcionLugar, setDescripcionLugar] = useState(initialDescripcion ?? '');
   const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    if (initialDescripcion != null) setDescripcionLugar(initialDescripcion);
+  }, [initialDescripcion]);
 
   const agregar = () => setElementos((e) => [...e, { ...ELEMENTO_VACIO }]);
   const eliminar = (i: number) => setElementos((e) => e.filter((_, idx) => idx !== i));
@@ -66,6 +74,7 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
   const buildPayload = () => {
     const elementosValidos = elementos.filter((el) => el.tipo && el.forma);
     return {
+      descripcionLugar: descripcionLugar.trim() || undefined,
       elementos: elementosValidos.map((el) => ({
         tipo: el.tipo,
         forma: el.forma,
@@ -116,16 +125,16 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
           <thead>
             <tr>
               <th style={{ width: 32 }}>#</th>
-              <th>*Tipo</th>
-              <th>*Forma</th>
+              <th>Tipo<span className="required">*</span></th>
+              <th>Forma<span className="required">*</span></th>
               <th>Ancestro / Deidad / Santo</th>
               <th>Uso del lugar</th>
               <th>Características</th>
               <th>Elementos del lugar</th>
-              <th style={{ width: 76 }}>L (cm)</th>
-              <th style={{ width: 76 }}>AN (cm)</th>
-              <th style={{ width: 76 }}>AL (cm)</th>
-              <th style={{ width: 76 }}>P (cm)</th>
+              <th style={{ width: 76 }}>L (m)</th>
+              <th style={{ width: 76 }}>AN (m)</th>
+              <th style={{ width: 76 }}>AL (m)</th>
+              <th style={{ width: 76 }}>P (m)</th>
               <th style={{ width: 36 }}></th>
             </tr>
           </thead>
@@ -176,6 +185,23 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
         <span className="material-icons" style={{ fontSize: 14 }}>add</span>
         Agregar elemento natural
       </button>
+
+      <div className="field">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label>Descripción del lugar y sus elementos naturales</label>
+          <span style={{ fontSize: 11, color: descripcionLugar.length > MAX_DESC - 500 ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
+            {descripcionLugar.length.toLocaleString()} / {MAX_DESC.toLocaleString()} caracteres
+          </span>
+        </div>
+        <textarea
+          className="textarea"
+          style={{ minHeight: 120 }}
+          placeholder="Describe el lugar y sus elementos naturales o naturales transformados..."
+          value={descripcionLugar}
+          maxLength={MAX_DESC}
+          onChange={(e) => setDescripcionLugar(e.target.value)}
+        />
+      </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Los datos se guardan como borrador automáticamente</span>

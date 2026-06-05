@@ -78,6 +78,8 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
   const [archivos, setArchivos] = useState<File[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [advertenciaMedia, setAdvertenciaMedia] = useState('');
+  const [datosSalvados, setDatosSalvados] = useState(false);
 
   const addInformante = () => setInformantes((arr) => [...arr, { ...INFORMANTE_VACIO }]);
   const editInformante = (i: number, k: keyof Informante, v: string) =>
@@ -91,9 +93,34 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
   const removeRitual = (i: number) =>
     setRituales((arr) => arr.filter((_, idx) => idx !== i));
 
+  const MIME_POR_EXTENSION: Record<string, string> = {
+    mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime',
+    avi: 'video/x-msvideo', mkv: 'video/x-matroska', wmv: 'video/x-ms-wmv',
+    mpg: 'video/mpeg', mpeg: 'video/mpeg', '3gp': 'video/3gpp',
+    mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/x-m4a', aac: 'audio/aac',
+    ogg: 'audio/ogg', flac: 'audio/flac',
+  };
+  const MAX_VIDEO_MB = 100;
+
   const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    setArchivos((prev) => [...prev, ...files]);
+    if (!e.target.files) return;
+    const errores: string[] = [];
+    const validos: File[] = [];
+    for (const f of Array.from(e.target.files)) {
+      const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
+      const mime = f.type || MIME_POR_EXTENSION[ext] || '';
+      const esVideo = mime.startsWith('video/') || ['video/x-matroska', 'video/x-ms-wmv', 'application/mp4'].includes(mime);
+      if (esVideo && f.size > MAX_VIDEO_MB * 1024 * 1024) {
+        errores.push(`"${f.name}" supera ${MAX_VIDEO_MB} MB.`);
+        continue;
+      }
+      const fileConMime = mime && mime !== f.type ? new File([f], f.name, { type: mime }) : f;
+      validos.push(fileConMime);
+    }
+    if (errores.length) setAdvertenciaMedia(errores.join(' '));
+    else setAdvertenciaMedia('');
+    setArchivos((prev) => [...prev, ...validos]);
+    e.target.value = '';
   };
 
   const removeArchivo = (i: number) =>
@@ -115,19 +142,30 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (datosSalvados) { onSiguiente(); return; }
     setGuardando(true);
     setError('');
+    setAdvertenciaMedia('');
     try {
       await expedientesApi.editarHistoriaOral(expedienteId, buildPayload());
-      if (archivos.length > 0) {
-        await expedientesApi.cargarMultimedia(expedienteId, archivos, 'historiaOral');
-      }
-      onSiguiente();
+      setDatosSalvados(true);
     } catch (err: any) {
-      setError(formatError(err));
-    } finally {
       setGuardando(false);
+      setError(formatError(err));
+      return;
     }
+    if (archivos.length > 0) {
+      try {
+        await expedientesApi.cargarMultimedia(expedienteId, archivos, 'historiaOral');
+      } catch (err: any) {
+        const raw = (err as any)?.response?.data?.mensaje ?? (err as any)?.response?.data?.message;
+        setAdvertenciaMedia(`Datos guardados. Los archivos no se subieron (${raw ?? 'error desconocido'}). Haz clic en "Continuar" para avanzar o sube archivos compatibles.`);
+        setGuardando(false);
+        return;
+      }
+    }
+    setGuardando(false);
+    onSiguiente();
   };
 
   const handleAnteriorConGuardado = async () => {
@@ -145,6 +183,12 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
         <div className="alert alert-error">
           <span className="material-icons" style={{ fontSize: 16 }}>error_outline</span>
           {error}
+        </div>
+      )}
+      {advertenciaMedia && (
+        <div className="alert" style={{ background: '#FFFBEB', border: '1px solid #FCD34D', color: '#92400E', borderRadius: 6, padding: '8px 12px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="material-icons" style={{ fontSize: 16 }}>warning</span>
+          {advertenciaMedia}
         </div>
       )}
 
@@ -169,7 +213,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
       {/* Informantes */}
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h3 style={{ fontSize: 13, fontWeight: 600 }}>Informantes</h3>
+          <h3 style={{ fontSize: 13, fontWeight: 600 }}>Informantes <span style={{ fontSize: 11, fontWeight: 400, color: 'var(--color-text-muted)' }}>(nombre obligatorio)</span></h3>
           <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} onClick={addInformante}>
             <span className="material-icons" style={{ fontSize: 14 }}>add</span> Agregar
           </button>
@@ -290,7 +334,7 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
         <button type="button" className="btn btn-secondary" onClick={handleAnteriorConGuardado}>Anterior</button>
         <button type="submit" className="btn btn-primary" disabled={guardando}>
           {guardando && <span className="spinner" style={{ width: 14, height: 14 }} />}
-          Siguiente: Elementos
+          {datosSalvados ? 'Continuar' : 'Siguiente: Elementos'}
           <span className="material-icons" style={{ fontSize: 16 }}>arrow_forward</span>
         </button>
       </div>

@@ -18,11 +18,16 @@ const MIMES_AUDIO = [
   'audio/x-wav',      // .wav alternativo
 ];
 const MIMES_VIDEO = [
-  'video/mp4',        // .mp4
-  'video/webm',       // .webm
-  'video/ogg',        // .ogv
-  'video/quicktime',  // .mov
-  'video/x-msvideo',  // .avi
+  'video/mp4',              // .mp4
+  'video/webm',             // .webm
+  'video/ogg',              // .ogv
+  'video/quicktime',        // .mov
+  'video/x-msvideo',        // .avi
+  'video/mpeg',             // .mpeg/.mpg (algunos sistemas Windows)
+  'video/x-matroska',       // .mkv
+  'video/3gpp',             // .3gp
+  'video/x-ms-wmv',         // .wmv
+  'application/mp4',        // .mp4 en algunos navegadores
 ];
 const MIMES_VALIDOS = [...MIMES_IMAGEN, ...MIMES_AUDIO, ...MIMES_VIDEO];
 const MIMES_FICHA = ['application/pdf', 'image/jpeg', 'image/png'];
