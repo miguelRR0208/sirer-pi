@@ -34,10 +34,17 @@ const INFORMANTE_VACIO: Informante = { nombre: '', procedencia: '', cargoRol: ''
 const RITUAL_VACIO: Ritual = { tipo: '', tipoPersonalizado: '', nombre: '', temporalidad: '', descripcion: '' };
 
 function formatError(err: any): string {
-  const msg = err?.response?.data?.message;
-  if (!msg) return 'Error al guardar la historia oral. Intenta de nuevo.';
-  if (Array.isArray(msg)) return msg.join(' · ');
-  return String(msg);
+  const status = err?.response?.status;
+  const data = err?.response?.data;
+  // El backend usa 'mensaje' (español) o 'message' (inglés / class-validator)
+  const raw = data?.mensaje ?? data?.message;
+  if (status === 422) {
+    const base = raw ? String(raw) : 'El expediente no puede editarse en su estado actual.';
+    return `${base} Si ya está en estado Completo, usa "Regresar a Borrador" desde la pantalla de edición.`;
+  }
+  if (!raw) return 'Error al guardar la historia oral. Intenta de nuevo.';
+  if (Array.isArray(raw)) return raw.join(' · ');
+  return String(raw);
 }
 
 function buildRitualPayload(r: Ritual) {
@@ -250,9 +257,12 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Archivos de Audio y Video</h3>
         <GestorArchivosExistentes expedienteId={expedienteId} seccion="historiaOral" label="Grabaciones ya subidas" />
+        <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 8 }}>
+          Audio: MP3, WAV, M4A, AAC, OGG — Video: MP4, WebM, MOV — Máx. 500 MB audio / 100 MB video
+        </p>
         <input
           type="file"
-          accept="audio/*,video/*"
+          accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/webm,audio/flac,video/mp4,video/webm,video/ogg,video/quicktime,video/x-msvideo"
           multiple
           onChange={handleFiles}
           style={{ fontSize: 13, marginBottom: 8 }}

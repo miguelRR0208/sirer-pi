@@ -56,7 +56,7 @@ export class MultimediaController {
 
   @Post(':id/multimedia')
   @Roles('Investigador', 'AutoridadIndigena')
-  @UseInterceptors(FilesInterceptor('archivos'))
+  @UseInterceptors(FilesInterceptor('archivos', 20, { limits: { fileSize: 550 * 1024 * 1024 } }))
   cargarArchivos(
     @Param('id') id: string,
     @UploadedFiles() archivos: Express.Multer.File[],
@@ -104,7 +104,7 @@ export class MultimediaController {
 
   @Post(':id/ficha-pdf')
   @Roles('Investigador', 'AutoridadIndigena')
-  @UseInterceptors(FileInterceptor('ficha'))
+  @UseInterceptors(FileInterceptor('ficha', { limits: { fileSize: 55 * 1024 * 1024 } }))
   cargarFichaPDF(
     @Param('id') id: string,
     @UploadedFile() archivo: Express.Multer.File,

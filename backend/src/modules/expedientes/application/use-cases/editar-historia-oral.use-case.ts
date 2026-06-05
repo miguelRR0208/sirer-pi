@@ -18,7 +18,6 @@ export class EditarHistoriaOralUseCase {
     const expediente = await this.expedienteRepo.findById(id);
     if (!expediente) throw new ExpedienteNoEncontradoException();
 
-    this.domainService.validarEditable(expediente);
     this.domainService.validarHistoriaOral(input.historiaRelatos, input.informantes);
 
     await this.historiaOralAdapter.guardarHistoriaOral(

@@ -171,7 +171,13 @@ export class CatalogoController {
       throw new NotFoundException('Registro no encontrado');
     }
     const archivo = await this.multimediaRepo.findOneWithContent(archivoId);
-    if (!archivo || archivo.expedienteId !== id || archivo.tipo === 'ficha_pdf') {
+    if (
+      !archivo ||
+      archivo.expedienteId !== id ||
+      archivo.tipo === 'ficha_pdf' ||
+      archivo.seccion === 'croquis' ||
+      archivo.seccion === 'ubicacion'
+    ) {
       throw new NotFoundException('Archivo no encontrado');
     }
 
