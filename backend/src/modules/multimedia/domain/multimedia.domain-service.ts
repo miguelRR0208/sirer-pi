@@ -6,8 +6,24 @@ const MAX_VIDEO_BYTES = 100 * 1024 * 1024;   // 100 MB
 const MAX_AUDIO_BYTES = 500 * 1024 * 1024;   // 500 MB
 const MAX_FICHA_BYTES = 50 * 1024 * 1024;    // 50 MB
 const MIMES_IMAGEN = ['image/jpeg', 'image/png'];
-const MIMES_AUDIO = ['audio/mpeg', 'audio/wav'];
-const MIMES_VIDEO = ['video/mp4'];
+const MIMES_AUDIO = [
+  'audio/mpeg',       // .mp3
+  'audio/wav',        // .wav
+  'audio/mp4',        // .m4a (en Chrome/Safari)
+  'audio/x-m4a',      // .m4a (en Firefox)
+  'audio/aac',        // .aac
+  'audio/ogg',        // .ogg
+  'audio/webm',       // .webm audio
+  'audio/flac',       // .flac
+  'audio/x-wav',      // .wav alternativo
+];
+const MIMES_VIDEO = [
+  'video/mp4',        // .mp4
+  'video/webm',       // .webm
+  'video/ogg',        // .ogv
+  'video/quicktime',  // .mov
+  'video/x-msvideo',  // .avi
+];
 const MIMES_VALIDOS = [...MIMES_IMAGEN, ...MIMES_AUDIO, ...MIMES_VIDEO];
 const MIMES_FICHA = ['application/pdf', 'image/jpeg', 'image/png'];
 
