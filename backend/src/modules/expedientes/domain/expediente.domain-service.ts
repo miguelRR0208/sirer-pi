@@ -93,12 +93,8 @@ export class ExpedienteDomainService {
     throw new AccesoDenegadoException();
   }
 
-  validarHistoriaOral(historia?: string, informantes?: Array<{ nombre: string }>): void {
-    if (historia && historia.trim().length > 0) {
-      if (!informantes || informantes.length === 0 || !informantes[0].nombre?.trim()) {
-        throw new CamposObligatoriosException(['informantes[0].nombre']);
-      }
-    }
+  validarHistoriaOral(_historia?: string, _informantes?: Array<{ nombre: string }>): void {
+    // Historia oral y sus informantes son opcionales — no se bloquea el guardado
   }
 
   validarElementos(elementos: Array<{ tipo: string; forma: string }>): void {

@@ -52,7 +52,6 @@ function toFormElemento(raw: any): Elemento {
 }
 
 export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
-  const [descripcionGeneral, setDescripcionGeneral] = useState('');
   const [elementos, setElementos] = useState<Elemento[]>(
     initialData && initialData.length > 0 ? initialData.map(toFormElemento) : [{ ...ELEMENTO_VACIO }],
   );
@@ -111,17 +110,6 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>4. Conformación del Espacio Sagrado. Naturales y/o Naturales Transformados</h2>
-
-      <div className="field">
-        <label>Descripción general del lugar</label>
-        <textarea
-          className="textarea"
-          placeholder="Describe el lugar mencionando los elementos naturales y/o naturales transformados que conforman el espacio sagrado."
-          value={descripcionGeneral}
-          onChange={(e) => setDescripcionGeneral(e.target.value)}
-          style={{ minHeight: 80 }}
-        />
-      </div>
 
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
         <table className="table" style={{ minWidth: 900 }}>
