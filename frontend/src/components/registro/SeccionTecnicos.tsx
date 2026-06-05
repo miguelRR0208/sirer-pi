@@ -65,6 +65,7 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
   });
   const [archivosNuevos, setArchivosNuevos] = useState<ArchivoNuevo[]>([]);
   const [guardando, setGuardando] = useState(false);
+  const [errorGuardado, setErrorGuardado] = useState('');
 
   const dtRef = initialData?.datosTecnicos;
   useEffect(() => {
@@ -151,12 +152,25 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
     ...(form.comentariosFinales && { comentariosFinales: form.comentariosFinales }),
   });
 
-  const guardarDatos = async () => {
-    await expedientesApi.editarDatosTecnicos(expedienteId, buildPayload()).catch(() => null);
+  const guardarDatos = async (): Promise<boolean> => {
+    try {
+      await expedientesApi.editarDatosTecnicos(expedienteId, buildPayload());
+      setErrorGuardado('');
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const msg = err?.response?.data?.mensaje ?? err?.response?.data?.message;
+      if (status === 422) {
+        setErrorGuardado(`No se puede guardar: ${msg ?? 'el expediente no está en estado Borrador'}. Usa "Regresar a Borrador" desde la pantalla de edición.`);
+      } else {
+        setErrorGuardado('Error al guardar los datos técnicos. Intenta de nuevo.');
+      }
+      return false;
+    }
     if (archivosNuevos.length > 0) {
       const files = archivosNuevos.map(({ file, nombre }) => new File([file], nombre, { type: file.type }));
       await expedientesApi.cargarMultimedia(expedienteId, files).catch(() => null);
     }
+    return true;
   };
 
   const handleAnteriorConGuardado = async () => {
@@ -167,9 +181,9 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setGuardando(true);
-    await guardarDatos();
+    const ok = await guardarDatos();
     setGuardando(false);
-    onSiguiente();
+    if (ok) onSiguiente();
   };
 
   const TagArchivo = ({ a, idx }: { a: ArchivoNuevo; idx: number }) => (
@@ -196,6 +210,13 @@ export default function SeccionTecnicos({ expedienteId, onSiguiente, onAnterior,
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>7. Información Técnica del Levantamiento</h2>
+
+      {errorGuardado && (
+        <div className="alert alert-error">
+          <span className="material-icons" style={{ fontSize: 16 }}>error_outline</span>
+          {errorGuardado}
+        </div>
+      )}
 
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Datos del levantamiento</h3>

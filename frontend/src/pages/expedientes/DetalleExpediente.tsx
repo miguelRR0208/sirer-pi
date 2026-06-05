@@ -69,6 +69,7 @@ interface Secciones {
     caracteristicas?: string | null; elementosLugar?: string | null;
     largoM?: number | null; anchoM?: number | null; altoM?: number | null; perimetroM?: number | null;
   }>;
+  descripcionConformacion?: string | null;
   conservacion?: {
     danosHumanos?: string | null; danosNaturales?: string | null;
     riesgosHumanos?: string | null; riesgosNaturales?: string | null;
@@ -274,10 +275,12 @@ export default function DetalleExpediente() {
     recargarMultimedia();
   }, [id]);
 
-  const fotos = multimedia.filter((a) => a.tipo !== 'ficha_pdf' && a.seccion !== 'ubicacion' && a.seccion !== 'croquis' && a.seccion !== 'historiaOral' && a.seccion !== 'conservacion' && (a.mimeType.startsWith('image/') || a.tipo === 'foto'));
+  const fotos = multimedia.filter((a) => a.tipo !== 'ficha_pdf' && a.seccion !== 'ubicacion' && a.seccion !== 'croquis' && a.seccion !== 'croquis_referencial' && a.seccion !== 'historiaOral' && a.seccion !== 'conservacion' && (a.mimeType.startsWith('image/') || a.tipo === 'foto'));
   const croquis = multimedia.filter((a) => a.seccion === 'croquis' || a.seccion === 'ubicacion');
+  const croquisReferencial = multimedia.filter((a) => a.seccion === 'croquis_referencial');
   const audiosVideos = multimedia.filter((a) => a.seccion === 'historiaOral');
   const fotosConservacion = multimedia.filter((a) => a.seccion === 'conservacion');
+  const multimediaLevantamiento = multimedia.filter((a) => a.seccion === null && a.tipo !== 'ficha_pdf' && (a.mimeType.startsWith('video/') || a.mimeType.startsWith('image/')));
 
   const handleEliminar = async () => {
     if (!id) return;
@@ -389,6 +392,9 @@ export default function DetalleExpediente() {
                 )}
               </>
             )}
+            {croquisReferencial.length > 0 && (
+              <PanelMultimedia archivos={croquisReferencial} expedienteId={id!} titulo="Croquis referencial" />
+            )}
           </div>
         );
       }
@@ -448,9 +454,16 @@ export default function DetalleExpediente() {
 
       case 3: {
         const elems = secciones.elementos ?? [];
-        if (!elems.length) return <EmptyState mensaje="Sin elementos físicos registrados. Completar en el formulario de edición." />;
+        const desc = (secciones as any).descripcionConformacion as string | null | undefined;
+        if (!elems.length && !desc) return <EmptyState mensaje="Sin elementos físicos registrados. Completar en el formulario de edición." />;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {desc && (
+              <div style={{ padding: '12px 14px', background: '#F0F9FF', borderRadius: 6, borderLeft: '3px solid var(--color-primary)' }}>
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: 0.5, display: 'block', marginBottom: 6 }}>Descripción del lugar y sus elementos naturales</span>
+                <p style={{ fontSize: 13, lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{desc}</p>
+              </div>
+            )}
             {elems.map((el, i) => (
               <div key={i} style={{ padding: '12px 14px', background: '#F9FAFB', borderRadius: 6 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 8 }}>
@@ -507,9 +520,9 @@ export default function DetalleExpediente() {
       case 6: {
         const dt = secciones.datosTecnicos;
         const av = secciones.aval;
-        const hayDT = dt && (dt.fechaLevantamiento || dt.horaInicio || dt.integrantesEquipo?.length);
+        const hayDT = !!dt;
         const hayAval = av && (av.autoridad || (av.participantes?.length ?? 0) > 0);
-        if (!hayDT && !hayAval) return <EmptyState mensaje="Sin datos técnicos ni aval registrados. Completar en el formulario de edición." />;
+        if (!hayDT && !hayAval && !multimediaLevantamiento.length) return <EmptyState mensaje="Sin datos técnicos ni aval registrados. Completar en el formulario de edición." />;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {hayDT && (
@@ -529,7 +542,8 @@ export default function DetalleExpediente() {
                   <Campo label="Al archivo" value={(dt as any).grabacionArchivoHasta} />
                   <Campo label="Duración total" value={dt!.duracionTotalGrabaciones} />
                   <Campo label="No. georreferencias" value={(dt as any).numeroGeorreferencias} />
-                  <Campo label="Del archivo" value={(dt as any).geoArchivoDesde} />
+                  <Campo label="Del archivo (geo)" value={(dt as any).geoArchivoDesde} />
+                  <Campo label="Al archivo (geo)" value={(dt as any).geoArchivoHasta} />
                 </div>
                 {(dt!.integrantesEquipo?.length ?? 0) > 0 && (
                   <div style={{ marginTop: 14 }}>
@@ -544,8 +558,11 @@ export default function DetalleExpediente() {
                 {dt!.comentariosFinales && <div style={{ marginTop: 14 }}><Campo label="Comentarios finales" value={dt!.comentariosFinales} /></div>}
               </div>
             )}
+            {multimediaLevantamiento.length > 0 && (
+              <PanelMultimedia archivos={multimediaLevantamiento} expedienteId={id!} titulo="Fotografías y videos del levantamiento" />
+            )}
             {hayAval && (
-              <div style={{ paddingTop: hayDT ? 16 : 0, borderTop: hayDT ? '1px solid var(--color-border)' : 'none' }}>
+              <div style={{ paddingTop: (hayDT || multimediaLevantamiento.length > 0) ? 16 : 0, borderTop: (hayDT || multimediaLevantamiento.length > 0) ? '1px solid var(--color-border)' : 'none' }}>
                 <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: 'var(--color-text-secondary)' }}>Aval Comunitario</h3>
                 <Campo label="Autoridad local que avala" value={av!.autoridad} />
                 {(av!.participantes?.length ?? 0) > 0 && (
