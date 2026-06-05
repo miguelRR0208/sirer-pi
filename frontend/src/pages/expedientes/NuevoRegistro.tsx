@@ -115,7 +115,7 @@ export default function NuevoRegistro() {
         <h1 style={{ fontSize: 20, fontWeight: 700 }}>Nuevo Registro de Espacio Sagrado</h1>
       </div>
 
-      <div className="card" style={{ paddingTop: 14, paddingBottom: 14 }}>
+      <div className="card" style={{ paddingTop: 14, paddingBottom: 14, overflowX: 'auto' }}>
         <Stepper pasos={PASOS} actual={paso} onCambiar={handleCambiarPaso} />
       </div>
 

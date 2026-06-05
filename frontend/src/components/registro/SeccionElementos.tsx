@@ -111,7 +111,7 @@ export default function SeccionElementos({ expedienteId, onSiguiente, onAnterior
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>4. Conformación del Espacio Sagrado. Naturales y/o Naturales Transformados</h2>
 
-      <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
+      <div className="card table-scroll" style={{ padding: 0 }}>
         <table className="table" style={{ minWidth: 900 }}>
           <thead>
             <tr>

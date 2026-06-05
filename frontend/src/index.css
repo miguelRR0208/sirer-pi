@@ -247,6 +247,29 @@ a { text-decoration: none; color: inherit; }
 
 .page-content { flex: 1; overflow-y: auto; padding: 24px; }
 
+/* ── Responsive grid helpers ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* Informante row: 3 campos + botón eliminar */
+.informante-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Ritual row dentro de la card: 3 campos en 1 fila */
+.ritual-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  padding-right: 28px;
+}
+
+/* ── Mobile sidebar toggle button (hidden on desktop) ── */
+.btn-hamburger { display: none; }
+
 /* ── Portal layout ── */
 .portal-header {
   background: var(--color-sidebar); color: #fff;
@@ -262,4 +285,130 @@ a { text-decoration: none; color: inherit; }
   display: flex; align-items: center; padding: 0 40px;
   height: 56px; justify-content: space-between;
   font-size: 12px;
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE — Tablet (≤ 1024px)
+   ═══════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  :root { --sidebar-width: 180px; }
+  .page-content { padding: 20px; }
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE — Mobile (≤ 768px)
+   ═══════════════════════════════════════════ */
+@media (max-width: 768px) {
+  :root { --sidebar-width: 240px; }
+
+  /* --- Sidebar: overlay deslizable --- */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 200;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    box-shadow: none;
+  }
+  .sidebar-open .sidebar {
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0,0,0,0.35);
+  }
+
+  /* Fondo oscuro cuando el sidebar está abierto */
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 199;
+  }
+  .sidebar-open .sidebar-backdrop { display: block; }
+
+  /* El área principal ocupa todo el ancho */
+  .main-area { width: 100%; }
+
+  /* Botón hamburguesa visible */
+  .btn-hamburger {
+    display: flex !important;
+    color: #fff;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  /* --- Topbar --- */
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar-brand { font-size: 14px; }
+  .topbar-user span:last-child { display: none; } /* ocultar nombre en móvil */
+
+  /* --- Contenido --- */
+  .page-content { padding: 12px; }
+
+  /* --- Stepper: scroll horizontal --- */
+  .stepper {
+    overflow-x: auto;
+    padding-bottom: 6px;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .stepper::-webkit-scrollbar { display: none; }
+  .stepper-step span:last-child { display: none; } /* ocultar etiquetas, solo puntos */
+
+  /* --- Tabs: scroll horizontal --- */
+  .tabs { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+  .tab-btn { white-space: nowrap; padding: 10px 12px; font-size: 12px; }
+
+  /* --- Cards --- */
+  .card { padding: 14px; }
+
+  /* --- Grids de formularios → 1 columna --- */
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr; }
+
+  /* Informantes: 1 campo por línea */
+  .informante-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 10px;
+  }
+  .informante-row button { justify-self: start; }
+
+  /* Rituales: 1 col */
+  .ritual-row {
+    grid-template-columns: 1fr;
+    padding-right: 0;
+  }
+  .ritual-row .field[style*="1 / -1"] { grid-column: 1 / -1; }
+
+  /* --- Participantes aval: 1 col --- */
+  .participante-row {
+    grid-template-columns: 1fr 1fr auto !important;
+  }
+
+  /* --- Modal --- */
+  .modal { min-width: unset; width: calc(100vw - 24px); padding: 18px; }
+
+  /* --- Tabla de elementos: scroll horizontal --- */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* --- Portal --- */
+  .portal-header { padding: 0 16px; height: 52px; }
+  .portal-footer { padding: 0 16px; flex-direction: column; height: auto; padding: 12px 16px; gap: 4px; text-align: center; }
+  .portal-nav { gap: 16px; }
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE — Móvil pequeño (≤ 480px)
+   ═══════════════════════════════════════════ */
+@media (max-width: 480px) {
+  .page-content { padding: 10px; }
+  .card { padding: 12px; }
+  .btn { font-size: 12px; padding: 7px 12px; }
+  .topbar { height: 48px; }
+
+  /* Stepper: solo puntos numerados, sin texto */
+  .stepper-step span:last-child { display: none; }
+  .stepper-dot { width: 22px; height: 22px; font-size: 10px; }
 }

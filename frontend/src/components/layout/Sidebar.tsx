@@ -1,44 +1,51 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 
-export default function Sidebar() {
+interface Props {
+  onNavClick?: () => void;
+}
+
+export default function Sidebar({ onNavClick }: Props) {
   const { usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
   const rol = usuario?.rol;
   const esAdmin = rol === 'Administrador';
 
   const handleCerrarSesion = async () => {
+    onNavClick?.();
     await cerrarSesion();
     navigate('/login');
   };
+
+  const navClass = ({ isActive }: { isActive: boolean }) =>
+    `nav-item${isActive ? ' active' : ''}`;
 
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
         <span>SIRER-PI</span>
       </div>
+
       <nav className="sidebar-nav">
-        {/* Administrador: solo gestión de usuarios */}
         {esAdmin && (
-          <NavLink to="/usuarios" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <NavLink to="/usuarios" className={navClass} onClick={onNavClick}>
             <span className="material-icons">people</span>
             Gestión de Usuarios
           </NavLink>
         )}
 
-        {/* Investigador y AutoridadIndigena */}
         {!esAdmin && (
           <>
-            <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <NavLink to="/dashboard" className={navClass} onClick={onNavClick}>
               <span className="material-icons">dashboard</span>
               Dashboard
             </NavLink>
-            <NavLink to="/expedientes" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <NavLink to="/expedientes" className={navClass} onClick={onNavClick}>
               <span className="material-icons">folder_open</span>
               Expedientes
             </NavLink>
             {(rol === 'Investigador' || rol === 'AutoridadIndigena') && (
-              <NavLink to="/catalogo-excel" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <NavLink to="/catalogo-excel" className={navClass} onClick={onNavClick}>
                 <span className="material-icons">table_view</span>
                 Catálogo Excel
               </NavLink>
@@ -46,18 +53,18 @@ export default function Sidebar() {
           </>
         )}
 
-        {/* Portal público: todos los roles internos */}
         <a
           href="/portal"
           target="_blank"
           rel="noopener noreferrer"
           className="nav-item"
-          style={{ cursor: 'pointer' }}
+          onClick={onNavClick}
         >
           <span className="material-icons">public</span>
           Portal Público
         </a>
       </nav>
+
       <div style={{ padding: '16px 8px' }}>
         <button
           className="nav-item"
