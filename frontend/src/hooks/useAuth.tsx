@@ -3,7 +3,7 @@ import { authApi } from '../api/auth';
 import { usuariosApi } from '../api/usuarios';
 import type { Usuario } from '../types';
 
-const INACTIVIDAD_MS = 5 * 60 * 1000; // 5 minutos
+const INACTIVIDAD_MS = 60 * 60 * 1000; // 60 minutos
 
 interface AuthContextValue {
   usuario: Usuario | null;
@@ -46,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (timerRef.current) clearTimeout(timerRef.current);
       return;
     }
-    const eventos = ['mousemove', 'mousedown', 'keypress', 'scroll', 'touchstart', 'click'];
+    const eventos = ['mousemove', 'mousedown', 'keydown', 'keypress', 'input', 'change', 'scroll', 'touchstart', 'click', 'focus'];
     eventos.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
     resetTimer();
     return () => {

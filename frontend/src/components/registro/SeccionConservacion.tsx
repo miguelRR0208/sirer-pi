@@ -1,5 +1,6 @@
 import { useState, useRef, FormEvent } from 'react';
 import { expedientesApi } from '../../api/expedientes';
+import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 interface Props {
   expedienteId: string;
@@ -59,12 +60,14 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
   const renombrarImagen = (i: number, nombre: string) =>
     setImagenesNuevas((prev) => prev.map((item, idx) => idx === i ? { ...item, nombre } : item));
 
-  const buildPayload = () => ({
-    danosHumanos: form.danosHumanos || null,
-    danosNaturales: form.danosNaturales || null,
-    riesgosHumanos: form.riesgosHumanos || null,
-    riesgosNaturales: form.riesgosNaturales || null,
-  });
+  const buildPayload = () => {
+    const obj: Record<string, string> = {};
+    if (form.danosHumanos) obj.danosHumanos = form.danosHumanos;
+    if (form.danosNaturales) obj.danosNaturales = form.danosNaturales;
+    if (form.riesgosHumanos) obj.riesgosHumanos = form.riesgosHumanos;
+    if (form.riesgosNaturales) obj.riesgosNaturales = form.riesgosNaturales;
+    return obj;
+  };
 
   const guardarDatos = async () => {
     await expedientesApi.editarConservacion(expedienteId, buildPayload()).catch(() => null);
@@ -161,6 +164,8 @@ export default function SeccionConservacion({ expedienteId, onSiguiente, onAnter
         <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 12 }}>
           Hasta {MAX_IMAGENES} imágenes JPG o PNG, máx. {MAX_IMG_MB} MB cada una.
         </p>
+
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="conservacion" label="Fotografías ya subidas" />
 
         {imagenesNuevas.length < MAX_IMAGENES && (
           <>
