@@ -14,6 +14,9 @@ import GestionUsuarios from './pages/admin/GestionUsuarios';
 import EditarUsuario from './pages/admin/EditarUsuario';
 import ClasificarVisibilidad from './pages/admin/ClasificarVisibilidad';
 import ExportarCatalogo from './pages/expedientes/ExportarCatalogo';
+import ListaRutas from './pages/rutas/ListaRutas';
+import DetalleRuta from './pages/rutas/DetalleRuta';
+import FormRuta from './pages/rutas/FormRuta';
 
 function RutaProtegida({ children }: { children: React.ReactNode }) {
   const { usuario, cargando } = useAuth();
@@ -91,6 +94,10 @@ function AppRoutes() {
         <Route path="expedientes/:id/editar" element={<SoloExpedientes><EditarExpediente /></SoloExpedientes>} />
         <Route path="expedientes/:id/visibilidad" element={<SoloAdmin><ClasificarVisibilidad /></SoloAdmin>} />
         <Route path="catalogo-excel" element={<SoloExpedientes><ExportarCatalogo /></SoloExpedientes>} />
+        <Route path="rutas" element={<SoloExpedientes><ListaRutas /></SoloExpedientes>} />
+        <Route path="rutas/nueva" element={<SoloExpedientes><FormRuta /></SoloExpedientes>} />
+        <Route path="rutas/:id" element={<SoloExpedientes><DetalleRuta /></SoloExpedientes>} />
+        <Route path="rutas/:id/editar" element={<SoloExpedientes><FormRuta /></SoloExpedientes>} />
 
         {/* Solo Administrador */}
         <Route path="usuarios" element={<SoloAdmin><GestionUsuarios /></SoloAdmin>} />

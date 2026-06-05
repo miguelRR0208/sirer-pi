@@ -44,6 +44,10 @@ export default function Sidebar({ onNavClick }: Props) {
               <span className="material-icons">folder_open</span>
               Expedientes
             </NavLink>
+            <NavLink to="/rutas" className={navClass} onClick={onNavClick}>
+              <span className="material-icons">route</span>
+              Rutas
+            </NavLink>
             {(rol === 'Investigador' || rol === 'AutoridadIndigena') && (
               <NavLink to="/catalogo-excel" className={navClass} onClick={onNavClick}>
                 <span className="material-icons">table_view</span>
