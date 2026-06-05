@@ -117,7 +117,7 @@ export class CatalogoController {
     const secciones = await this.obtenerSeccionesUseCase.execute(id);
     const todosLosArchivos = await this.multimediaRepo.findByExpedienteId(id);
     const multimedia = todosLosArchivos
-      .filter((a) => a.tipo !== 'ficha_pdf' && a.seccion !== 'ubicacion' && a.seccion !== 'croquis')
+      .filter((a) => a.tipo !== 'ficha_pdf' && a.seccion !== 'ubicacion' && a.seccion !== 'croquis' && a.seccion !== 'croquis_referencial')
       .map((a) => ({ id: a.id, nombre: a.nombre, mimeType: a.mimeType, tipo: a.tipo, seccion: a.seccion ?? null, tamanoBytes: a.tamanoBytes }));
 
     return {
@@ -176,6 +176,7 @@ export class CatalogoController {
       archivo.expedienteId !== id ||
       archivo.tipo === 'ficha_pdf' ||
       archivo.seccion === 'croquis' ||
+      archivo.seccion === 'croquis_referencial' ||
       archivo.seccion === 'ubicacion'
     ) {
       throw new NotFoundException('Archivo no encontrado');
