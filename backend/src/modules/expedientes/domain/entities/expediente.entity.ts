@@ -39,6 +39,7 @@ export class Expediente {
   nombreLugar: string;
   alias: string | null;
   comoSeLlega: string | null;
+  descripcionConformacion: string | null;
   estado: EstadoExpediente;
   investigadorId: string;
   autoridadesAsignadas: string[];

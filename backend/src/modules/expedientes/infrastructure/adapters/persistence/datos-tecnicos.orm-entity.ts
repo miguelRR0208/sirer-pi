@@ -8,8 +8,8 @@ export class DatosTecnicosOrmEntity {
   @Column({ name: 'expediente_id', unique: true })
   expedienteId: string;
 
-  @Column({ name: 'fecha_levantamiento', type: 'date' })
-  fechaLevantamiento: Date;
+  @Column({ name: 'fecha_levantamiento', type: 'date', nullable: true })
+  fechaLevantamiento: Date | null;
 
   @Column({ name: 'hora_inicio' })
   horaInicio: string;

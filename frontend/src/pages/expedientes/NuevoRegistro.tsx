@@ -160,6 +160,7 @@ export default function NuevoRegistro() {
             onSiguiente={handleSiguiente}
             onAnterior={handleAnterior}
             initialData={secciones?.elementos}
+            initialDescripcion={secciones?.descripcionConformacion ?? null}
           />
         )}
         {paso === 4 && expedienteId && (

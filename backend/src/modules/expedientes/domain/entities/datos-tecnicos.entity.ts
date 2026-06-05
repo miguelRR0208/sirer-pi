@@ -1,7 +1,7 @@
 export class DatosTecnicos {
   id: string;
   expedienteId: string;
-  fechaLevantamiento: Date;
+  fechaLevantamiento: Date | null;
   horaInicio: string;
   horaFin: string;
   numeroFotografias: number | null;

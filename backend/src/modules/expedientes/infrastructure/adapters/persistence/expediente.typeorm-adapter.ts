@@ -216,6 +216,7 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     exp.nombreLugar = orm.nombreLugar;
     exp.alias = orm.alias;
     exp.comoSeLlega = orm.comoSeLlega;
+    exp.descripcionConformacion = orm.descripcionConformacion ?? null;
     exp.estado = orm.estado;
     exp.investigadorId = orm.investigadorId;
     exp.autoridadesAsignadas = orm.autoridadesAsignadas ?? [];
@@ -227,5 +228,9 @@ export class ExpedienteOrmAdapter implements ExpedienteRepositoryPort {
     exp.fechaCreacion = orm.fechaCreacion;
     exp.fechaUltimaModificacion = orm.fechaUltimaModificacion;
     return exp;
+  }
+
+  async actualizarDescripcionConformacion(id: string, descripcion: string | null): Promise<void> {
+    await this.repo.update({ id }, { descripcionConformacion: descripcion } as any);
   }
 }

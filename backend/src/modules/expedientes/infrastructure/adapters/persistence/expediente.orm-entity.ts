@@ -45,6 +45,9 @@ export class ExpedienteOrmEntity {
   @Column({ name: 'como_se_llega', type: 'text', nullable: true })
   comoSeLlega: string | null;
 
+  @Column({ name: 'descripcion_conformacion', type: 'text', nullable: true })
+  descripcionConformacion: string | null;
+
   @Column({ default: 'Borrador' })
   estado: EstadoExpediente;
 
