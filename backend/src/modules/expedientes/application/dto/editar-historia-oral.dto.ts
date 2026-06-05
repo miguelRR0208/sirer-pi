@@ -19,7 +19,7 @@ export class RitualDto {
 }
 
 export class EditarHistoriaOralDto {
-  @IsOptional() @IsString() @MaxLength(5000) historiaRelatos?: string;
+  @IsOptional() @IsString() @MaxLength(20000) historiaRelatos?: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => InformanteDto)
   informantes?: InformanteDto[];
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => RitualDto)

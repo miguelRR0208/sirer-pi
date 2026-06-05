@@ -3,6 +3,7 @@ import { expedientesApi } from '../../api/expedientes';
 import GestorArchivosExistentes from './GestorArchivosExistentes';
 
 const TIPOS_RITUAL = ['peregrinacion', 'fiesta', 'ceremonia', 'rito', 'ofrenda', 'recoleccion', 'caceria', 'campamentos', 'otro'] as const;
+const MAX_CHARS = 20000;
 
 interface Informante {
   nombre: string;
@@ -31,6 +32,23 @@ interface Props {
 
 const INFORMANTE_VACIO: Informante = { nombre: '', procedencia: '', cargoRol: '' };
 const RITUAL_VACIO: Ritual = { tipo: '', tipoPersonalizado: '', nombre: '', temporalidad: '', descripcion: '' };
+
+function formatError(err: any): string {
+  const msg = err?.response?.data?.message;
+  if (!msg) return 'Error al guardar la historia oral. Intenta de nuevo.';
+  if (Array.isArray(msg)) return msg.join(' · ');
+  return String(msg);
+}
+
+function buildRitualPayload(r: Ritual) {
+  return {
+    tipo: r.tipo || 'otro',
+    ...(r.tipoPersonalizado && { tipoPersonalizado: r.tipoPersonalizado }),
+    nombre: r.nombre,
+    ...(r.temporalidad && { temporalidad: r.temporalidad }),
+    ...(r.descripcion && { descripcion: r.descripcion }),
+  };
+}
 
 export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnterior, initialData }: Props) {
   const [historiaRelatos, setHistoriaRelatos] = useState(initialData?.historiaRelatos ?? '');
@@ -74,69 +92,69 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
   const removeArchivo = (i: number) =>
     setArchivos((arr) => arr.filter((_, idx) => idx !== i));
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setGuardando(true);
-    setError('');
-    const payload: Record<string, unknown> = {
-      historiaRelatos: historiaRelatos || undefined,
-      informantes: informantes.filter((inf) => inf.nombre.trim()).map((inf) => ({
+  const buildPayload = () => ({
+    ...(historiaRelatos && { historiaRelatos }),
+    informantes: informantes
+      .filter((inf) => inf.nombre.trim())
+      .map((inf) => ({
         nombre: inf.nombre,
         ...(inf.procedencia && { procedencia: inf.procedencia }),
         ...(inf.cargoRol && { cargoRol: inf.cargoRol }),
       })),
-      rituales: rituales.filter((r) => r.nombre.trim()).map((r) => ({
-        tipo: r.tipo || 'otro',
-        ...(r.tipoPersonalizado && { tipoPersonalizado: r.tipoPersonalizado }),
-        nombre: r.nombre,
-        ...(r.temporalidad && { temporalidad: r.temporalidad }),
-        ...(r.descripcion && { descripcion: r.descripcion }),
-      })),
-    };
+    rituales: rituales
+      .filter((r) => r.nombre.trim())
+      .map(buildRitualPayload),
+  });
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setGuardando(true);
+    setError('');
     try {
-      await expedientesApi.editarHistoriaOral(expedienteId, payload);
+      await expedientesApi.editarHistoriaOral(expedienteId, buildPayload());
       if (archivos.length > 0) {
         await expedientesApi.cargarMultimedia(expedienteId, archivos, 'historiaOral');
       }
       onSiguiente();
     } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Error al guardar historia oral');
+      setError(formatError(err));
     } finally {
       setGuardando(false);
     }
   };
 
   const handleAnteriorConGuardado = async () => {
-    const payload: Record<string, unknown> = {
-      historiaRelatos: historiaRelatos || undefined,
-      informantes: informantes.filter((inf) => inf.nombre.trim()).map((inf) => ({
-        nombre: inf.nombre,
-        ...(inf.procedencia && { procedencia: inf.procedencia }),
-        ...(inf.cargoRol && { cargoRol: inf.cargoRol }),
-      })),
-      rituales: rituales.filter((r) => r.nombre.trim()).map((r) => ({
-        tipo: r.tipo || 'otro',
-        nombre: r.nombre,
-        ...(r.temporalidad && { temporalidad: r.temporalidad }),
-        ...(r.descripcion && { descripcion: r.descripcion }),
-      })),
-    };
-    await expedientesApi.editarHistoriaOral(expedienteId, payload).catch(() => null);
+    await expedientesApi.editarHistoriaOral(expedienteId, buildPayload()).catch(() => null);
     onAnterior();
   };
+
+  const charsLeft = MAX_CHARS - historiaRelatos.length;
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>3. Uso Social — Historia, Relatos y Rituales</h2>
-      {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, padding: '8px 12px', background: '#FEF2F2', borderRadius: 6 }}>{error}</p>}
 
+      {error && (
+        <div className="alert alert-error">
+          <span className="material-icons" style={{ fontSize: 16 }}>error_outline</span>
+          {error}
+        </div>
+      )}
+
+      {/* Historia oral */}
       <div className="field">
-        <label>Narración / Historia Oral del Lugar</label>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label>Narración / Historia Oral del Lugar</label>
+          <span style={{ fontSize: 11, color: charsLeft < 500 ? 'var(--color-danger)' : 'var(--color-text-muted)' }}>
+            {historiaRelatos.length.toLocaleString()} / {MAX_CHARS.toLocaleString()} caracteres
+          </span>
+        </div>
         <textarea
           className="textarea"
           style={{ minHeight: 160 }}
           placeholder="Describe la historia oral del lugar sagrado..."
           value={historiaRelatos}
+          maxLength={MAX_CHARS}
           onChange={(e) => setHistoriaRelatos(e.target.value)}
         />
       </div>
@@ -149,56 +167,89 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
             <span className="material-icons" style={{ fontSize: 14 }}>add</span> Agregar
           </button>
         </div>
-        {informantes.map((inf, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: 8, marginBottom: 8, alignItems: 'center' }}>
-            <input className="input" placeholder="Nombre del informante" value={inf.nombre} onChange={(e) => editInformante(i, 'nombre', e.target.value)} />
-            <input className="input" placeholder="Procedencia" value={inf.procedencia} onChange={(e) => editInformante(i, 'procedencia', e.target.value)} />
-            <input className="input" placeholder="Cargo / Rol" value={inf.cargoRol} onChange={(e) => editInformante(i, 'cargoRol', e.target.value)} />
-            {informantes.length > 1 && (
-              <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px' }} onClick={() => removeInformante(i)}>
-                <span className="material-icons" style={{ fontSize: 16 }}>delete</span>
-              </button>
-            )}
-          </div>
-        ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {informantes.map((inf, i) => (
+            <div key={i} className="informante-row">
+              <input className="input" placeholder="Nombre del informante*" value={inf.nombre}
+                onChange={(e) => editInformante(i, 'nombre', e.target.value)} />
+              <input className="input" placeholder="Procedencia" value={inf.procedencia}
+                onChange={(e) => editInformante(i, 'procedencia', e.target.value)} />
+              <input className="input" placeholder="Cargo / Rol" value={inf.cargoRol}
+                onChange={(e) => editInformante(i, 'cargoRol', e.target.value)} />
+              {informantes.length > 1 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => removeInformante(i)}>
+                  <span className="material-icons" style={{ fontSize: 16 }}>delete</span>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Rituales */}
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h3 style={{ fontSize: 13, fontWeight: 600 }}>Rituales Asociados</h3>
+          <h3 style={{ fontSize: 13, fontWeight: 600 }}>Rituales y Actos Ceremoniales</h3>
           <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} onClick={addRitual}>
             <span className="material-icons" style={{ fontSize: 14 }}>add</span> Agregar
           </button>
         </div>
-        {rituales.map((r, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr auto', gap: 8, marginBottom: 8, alignItems: 'start' }}>
-            <div className="field" style={{ margin: 0 }}>
-              <select className="select" value={r.tipo} onChange={(e) => editRitual(i, 'tipo', e.target.value)}>
-                <option value="">Tipo de ritual</option>
-                {TIPOS_RITUAL.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
-              </select>
-              {r.tipo === 'otro' && (
-                <input className="input" style={{ marginTop: 4 }} placeholder="Especificar tipo" value={r.tipoPersonalizado} onChange={(e) => editRitual(i, 'tipoPersonalizado', e.target.value)} />
-              )}
-            </div>
-            <input className="input" placeholder="Nombre del ritual" value={r.nombre} onChange={(e) => editRitual(i, 'nombre', e.target.value)} />
-            <input className="input" placeholder="Temporalidad (ej. Enero)" value={r.temporalidad} onChange={(e) => editRitual(i, 'temporalidad', e.target.value)} />
-            <input className="input" placeholder="Descripción breve" value={r.descripcion} onChange={(e) => editRitual(i, 'descripcion', e.target.value)} />
-            <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px' }} onClick={() => removeRitual(i)}>
-              <span className="material-icons" style={{ fontSize: 16 }}>delete</span>
-            </button>
-          </div>
-        ))}
+
         {rituales.length === 0 && (
           <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>No se han agregado rituales.</span>
         )}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {rituales.map((r, i) => (
+            <div key={i} style={{ background: '#F9FAFB', border: '1px solid var(--color-border)', borderRadius: 8, padding: '12px 14px', position: 'relative' }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => removeRitual(i)}
+                style={{ position: 'absolute', top: 8, right: 8, padding: '2px 6px' }}
+              >
+                <span className="material-icons" style={{ fontSize: 14, color: 'var(--color-danger)' }}>close</span>
+              </button>
+
+              <div className="ritual-row">
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Tipo de ritual</label>
+                  <select className="select" value={r.tipo} onChange={(e) => editRitual(i, 'tipo', e.target.value)}>
+                    <option value="">Seleccionar tipo</option>
+                    {TIPOS_RITUAL.map((t) => (
+                      <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                    ))}
+                  </select>
+                  {r.tipo === 'otro' && (
+                    <input className="input" style={{ marginTop: 6 }} placeholder="Especificar tipo"
+                      value={r.tipoPersonalizado} onChange={(e) => editRitual(i, 'tipoPersonalizado', e.target.value)} />
+                  )}
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Nombre del ritual</label>
+                  <input className="input" placeholder="Nombre" value={r.nombre}
+                    onChange={(e) => editRitual(i, 'nombre', e.target.value)} />
+                </div>
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Temporalidad</label>
+                  <input className="input" placeholder="Ej. Enero, Ciclo agrícola" value={r.temporalidad}
+                    onChange={(e) => editRitual(i, 'temporalidad', e.target.value)} />
+                </div>
+                <div className="field" style={{ margin: 0, gridColumn: '1 / -1' }}>
+                  <label>Descripción</label>
+                  <input className="input" placeholder="Quién lo realiza, cómo, significado..." value={r.descripcion}
+                    onChange={(e) => editRitual(i, 'descripcion', e.target.value)} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Archivos audio/video */}
       <div className="card">
         <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Archivos de Audio y Video</h3>
-        <GestorArchivosExistentes expedienteId={expedienteId} seccion="historiaOral" label="Grabaciones" />
+        <GestorArchivosExistentes expedienteId={expedienteId} seccion="historiaOral" label="Grabaciones ya subidas" />
         <input
           type="file"
           accept="audio/*,video/*"
@@ -213,8 +264,10 @@ export default function SeccionHistoriaOral({ expedienteId, onSiguiente, onAnter
                 <span className="material-icons" style={{ fontSize: 16, color: '#6B7280' }}>
                   {a.type.startsWith('video') ? 'videocam' : 'mic'}
                 </span>
-                <span style={{ fontSize: 12, flex: 1 }}>{a.name} ({(a.size / 1024).toFixed(0)} KB)</span>
-                <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px' }} onClick={() => removeArchivo(i)}>
+                <span style={{ fontSize: 12, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {a.name} ({(a.size / 1024).toFixed(0)} KB)
+                </span>
+                <button type="button" className="btn btn-ghost" style={{ padding: '2px 6px', flexShrink: 0 }} onClick={() => removeArchivo(i)}>
                   <span className="material-icons" style={{ fontSize: 14 }}>close</span>
                 </button>
               </div>

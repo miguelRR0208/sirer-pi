@@ -57,7 +57,7 @@ export default function SeccionDatosGenerales({ onGuardar, onGuardarBorrador, in
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <h2 style={{ fontSize: 16, fontWeight: 600 }}>1. Datos Generales</h2>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="grid-2">
         <div className="field">
           <label>Pueblo Originario<span className="required">*</span></label>
           <select className="select" value={form.puebloOriginario} onChange={(e) => set('puebloOriginario', e.target.value)} required>
