@@ -50,6 +50,22 @@ export const expedientesApi = {
     return client.post(url, form).then((r) => r.data);
   },
 
+  cargarArchivoConProgreso: (
+    id: string,
+    archivo: File,
+    seccion: string | undefined,
+    onProgress: (pct: number) => void,
+  ): Promise<{ archivosGuardados: number; ids: string[] }> => {
+    const form = new FormData();
+    form.append('archivos', archivo);
+    const url = seccion ? `/expedientes/${id}/multimedia?seccion=${encodeURIComponent(seccion)}` : `/expedientes/${id}/multimedia`;
+    return client.post(url, form, {
+      onUploadProgress: (e) => {
+        if (e.total) onProgress(Math.round((e.loaded * 100) / e.total));
+      },
+    }).then((r) => r.data);
+  },
+
   cambiarEstado: (id: string, estado: 'Borrador') =>
     client.patch(`/expedientes/${id}/estado`, { estado }).then((r) => r.data),
 
